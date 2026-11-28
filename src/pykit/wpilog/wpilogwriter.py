@@ -20,21 +20,24 @@ from os.path import abspath, basename, dirname, exists, join
 from tempfile import gettempdir
 from typing import TYPE_CHECKING
 
-from hal import MatchType
-from wpilib import RobotBase, RobotController
-from wpiutil import DataLogWriter
+from wpilib import MatchType, RobotBase, RobotController
+from wpilog import DataLogBackgroundWriter, DataLogWriter
+from wpimath.units import seconds
 
-from pykit.logdatareceiver import LogDataReceiver
-from pykit.logger import Logger
-from pykit.logtable import LogTable
-from pykit.logvalue import LogValue
-from pykit.wpilog import wpilogconstants
+from lib_6107.pykit.logdatareceiver import LogDataReceiver
+from lib_6107.pykit.logger import Logger
+from lib_6107.pykit.logtable import LogTable
+from lib_6107.pykit.logvalue import LogValue
+from lib_6107.pykit.wpilog import wpilogconstants
 
 if TYPE_CHECKING:
-    from wpiutil.log import DataLog
+    from wpilog import DataLog
 
 # Temporary file name used to pass log path to AdvantageScope in simulation
 ASCOPE_FILENAME = "ascope-log-path.txt"
+
+# Seconds between flushes to disk performed by the native DataLogBackgroundWriter thread
+DEFAULT_FLUSH_PERIOD = 0.25
 
 logger = logging.getLogger(__name__)
 
@@ -52,12 +55,12 @@ class WPILOGWriter(LogDataReceiver):
 
     Attributes:
         log: The underlying DataLogWriter instance that writes to the .wpilog file
-        defaultPathRio: Default path on roboRIO for log files (/U/logs)
-        defaultPathSim: Default path in simulation for log files (pyLogs)
+        default_path_rio: Default path on roboRIO for log files (/U/logs)
+        default_path_sim: Default path in simulation for log files (pyLogs)
         folder: The directory where the log file will be created
         filename: The name of the log file (auto-generated or specified)
         randomIdentifier: A random 4-hex-digit identifier for fallback naming
-        dsAttachedTime: Timestamp when Driver Station was first detected (FPGA time)
+        dsAttachedTime: Timestamp when Driver Station was first detected (seconds, from RobotController.get_monotonic_time())
         autoRename: Whether to automatically rename logs based on match info
         logDate: The date/time when logging started (used in filename generation)
         logMatchText: Match type and number string (e.g., "q42" for qualification match 42)
@@ -72,23 +75,23 @@ class WPILOGWriter(LogDataReceiver):
     # ...existing code...
 
     log: DataLog
-    defaultPathRio: str = "/U/logs"
-    defaultPathSim: str = "pyLogs"
+    default_path_rio: str = "/U/logs"
+    default_path_sim: str = "pyLogs"
 
     folder: str
     filename: str
-    randomIdentifier: str
-    dsAttachedTime: int = 0
-    autoRename: bool
-    logDate: datetime.datetime | None
-    logMatchText: str
+    random_identifier: str
+    ds_attached_time: seconds = 0
+    auto_rename: bool
+    log_date: datetime.datetime | None
+    log_match_text: str
 
-    isOpen: bool = False
+    is_open: bool = False
     last_table: LogTable
-    timestampId: int
-    entryIds: dict[str, int]
-    entryTypes: dict[str, LogValue.LoggableType]
-    entryUnits: dict[str, str]
+    timestamp_id: int
+    entry_ids: dict[str, int]
+    entry_types: dict[str, LogValue.LoggableType]
+    entry_units: dict[str, str]
 
     def __init__(self, filename: str | None = None, path: str | None = None) -> None:
         """
@@ -102,25 +105,30 @@ class WPILOGWriter(LogDataReceiver):
         In the event that both a filename and a path are provided, the combination of the path and
         the filename will be used in determining the location of where to put the log file
         """
-        self._is_simulation = RobotBase.isSimulation()
+        self._is_simulation = RobotBase.is_simulation()
 
-        actual_path = self.defaultPathSim if self._is_simulation else self.defaultPathRio if path is None else path
+        actual_path = (
+            path if path is not None else (self.default_path_sim if self._is_simulation else self.default_path_rio)
+        )
 
-        self.randomIdentifier = f"{random.randint(0, 0xFFFF):04X}"  # nosec: B311
+        self.random_identifier = f"{random.randint(0, 0xFFFF):04X}"  # nosec: B311
 
         if path is None:
             self.folder = abspath(dirname(filename) if filename is not None else actual_path)
         else:
             # need to combine if both are specified
-            self.folder = abspath(join(actual_path, dirname(filename))
-                                  if filename is not None else actual_path)
+            self.folder = abspath(join(actual_path, dirname(filename)) if filename is not None else actual_path)
 
-        self.filename = basename(filename) if filename is not None else f"pykit_{self.randomIdentifier}.wpilog"
-        self.autoRename = filename is None
+        self.filename = basename(filename) if filename is not None else f"pykit_{self.random_identifier}.wpilog"
+        self.auto_rename = filename is None
+        self._background = None
 
-    def start(self) -> None:
+    def start(self, background: bool = True, flush_period: float = DEFAULT_FLUSH_PERIOD) -> None:
         """
         Initializes the writer by creating the log file and preparing to write data.
+
+        :param background: Whether to write data in the background on a separate thread.
+        :param flush_period: The period (in seconds) to flush data to disk when writing in the background.
         """
         # Create folder if necessary
         if not exists(self.folder):
@@ -138,36 +146,54 @@ class WPILOGWriter(LogDataReceiver):
         if exists(full_path):
             logger.warning("[WPILogWriter] File exists, overwriting: %s", full_path)
             os.remove(full_path)
+
+        self._background = background
         try:
-            self.log = DataLogWriter(full_path, wpilogconstants.extraHeader)
+            if background:
+                # Disk writes happen on the writer's own native thread, outside the robot loop and the GIL
+                self.log = DataLogBackgroundWriter(
+                    self.folder, self.filename, flush_period, wpilogconstants.extraHeader
+                )
+            else:
+                self.log = DataLogWriter(full_path, wpilogconstants.extraHeader)
 
         except PermissionError as e:
             logger.exception("[WPILogWriter] Failed to open WPILOG file! (%s)", e)
             return
 
-        self.isOpen = True
-        self.timestampId = self.log.start(self.timestamp_key,
-                                          LogValue.LoggableType.Integer.getWPILOGType(),
-                                          wpilogconstants.entryMetadata,
-                                          0)
+        self.is_open = True
+        self.timestamp_id = self.log.start(
+            self.timestamp_key, LogValue.LoggableType.Integer.get_wpilog_type(), wpilogconstants.entryMetadata, 0
+        )
         self.last_table = LogTable(0)
 
-        self.entryIds: dict[str, int] = {}
-        self.entryTypes: dict[str, LogValue.LoggableType] = {}
-        self.entryUnits: dict[str, str] = {}
-        self.logDate = None
-        self.logMatchText = ""
+        self.entry_ids: dict[str, int] = {}
+        self.entry_types: dict[str, LogValue.LoggableType] = {}
+        self.entry_units: dict[str, str] = {}
+        self.log_date = None
+        self.log_match_text = ""
 
     def end(self) -> None:
         """
         Closes the log file and performs cleanup.
         In simulation, it can also trigger AdvantageScope to open the log.
         """
-        print("[WPILogWriter] Shutting down")
-        self.log.flush()
-        self.log.stop()
+        is_open, self.is_open = self.is_open, False
 
-        if self._is_simulation and Logger.isReplay():
+        if not is_open:
+            return
+
+        logger.info("[WPILogWriter] Shutting down")
+
+        self.log.flush()
+        if self._background:
+            # DataLogBackgroundWriter.stop() would discard buffered records. Releasing the object runs its destructor,
+            # which joins the writer thread after it has drained every pending record to disk.
+            del self.log
+        else:
+            self.log.stop()
+
+        if self._is_simulation and Logger.is_replay():
             # open ascope
             fullpath = join(gettempdir(), ASCOPE_FILENAME)
             if not exists(gettempdir()):
@@ -191,71 +217,77 @@ class WPILOGWriter(LogDataReceiver):
 
         :param table: The `LogTable` to write.
         """
-        if not self.isOpen:
+        if not self.is_open:
             return
 
         # Auto-rename log file based on timestamp and match info
-        if self.autoRename and self.logDate is None:
-            if (table.get("DriverStation/DSAttached", False) and
-                table.get("SystemStats/SystemTimeValid", False)) or self._is_simulation:
-                if self.dsAttachedTime == 0:
-                    self.dsAttachedTime = RobotController.getFPGATime() / 1e6
+        if self.auto_rename and self.log_date is None:
+            if (
+                table.get("DriverStation/DSAttached", False) and table.get("SystemStats/SystemTimeValid", False)
+            ) or self._is_simulation:
+                now_seconds: seconds = RobotController.get_monotonic_time() / 1e9
 
-                elif (RobotController.getFPGATime() / 1e6 - self.dsAttachedTime) > 5 or self._is_simulation:
-                    self.logDate = datetime.datetime.now()
+                if self.ds_attached_time == 0:
+                    self.ds_attached_time = now_seconds
+
+                elif (now_seconds - self.ds_attached_time) > 5 or self._is_simulation:
+                    self.log_date = datetime.datetime.now()
             else:
-                self.dsAttachedTime = 0
+                self.ds_attached_time = 0
 
             match_type: MatchType
             match table.get("DriverStation/MatchType", 0):
                 case 1:
-                    match_type = MatchType.practice
+                    match_type = MatchType.PRACTICE
                 case 2:
-                    match_type = MatchType.qualification
+                    match_type = MatchType.QUALIFICATION
                 case 3:
-                    match_type = MatchType.elimination
+                    match_type = MatchType.ELIMINATION
                 case _:
-                    match_type = MatchType.none
+                    match_type = MatchType.NONE
 
             # Build match text prefix (p/q/e + match number)
-            if self.logMatchText == "" and match_type != MatchType.none:
+            if self.log_match_text == "" and match_type != MatchType.NONE:
                 match match_type:
-                    case MatchType.practice:
-                        self.logMatchText = "p"
-                    case MatchType.qualification:
-                        self.logMatchText = "q"
-                    case MatchType.elimination:
-                        self.logMatchText = "e"
+                    case MatchType.PRACTICE:
+                        self.log_match_text = "p"
+                    case MatchType.QUALIFICATION:
+                        self.log_match_text = "q"
+                    case MatchType.ELIMINATION:
+                        self.log_match_text = "e"
                     case _:
-                        self.logMatchText = "u"
-                self.logMatchText += str(table.get("DriverStation/MatchNumber", 0))
+                        self.log_match_text = "u"
+                self.log_match_text += str(table.get("DriverStation/MatchNumber", 0))
 
             # Generate new filename with timestamp, event, and match info
             filename = "pykit_"
-            if self.logDate is not None:
-                filename += self.logDate.strftime("%Y%m%d_%H%M%S")
+            if self.log_date is not None:
+                filename += self.log_date.strftime("%Y%m%d_%H%M%S")
             else:
-                filename += self.randomIdentifier
+                filename += self.random_identifier
 
             event_name = table.get("DriverStation/EventName", "").lower().replace(" ", "_")
             if event_name != "":
                 filename += f"_{event_name}"
 
-            if self.logMatchText != "":
-                filename += f"_{self.logMatchText}"
+            if self.log_match_text != "":
+                filename += f"_{self.log_match_text}"
 
             filename += ".wpilog"
 
             if self.filename != filename:
                 # Rename log file by closing current and opening new
-                print(f"[WPILogWriter] Renaming log to {filename}")
-                full_path = join(self.folder, self.filename)
-                os.rename(full_path, join(self.folder, filename))
+                logger.info(f"[WPILogWriter] Renaming log to {filename}")
 
+                if self._background:
+                    self.log.set_filename(filename)
+                else:
+                    full_path = join(self.folder, self.filename)
+                    os.rename(full_path, join(self.folder, filename))
                 self.filename = filename
 
         # Write timestamp entry
-        self.log.appendInteger(self.timestampId, table.getTimestamp(), table.getTimestamp())
+        self.log.append_integer(self.timestamp_id, table.get_timestamp(), table.get_timestamp())
 
         # Get current and previous data for change detection
         new_map = table.get_all()
@@ -268,24 +300,22 @@ class WPILOGWriter(LogDataReceiver):
             append_data = False
 
             # Register new field or detect changes
-            if key not in self.entryIds:
+            if key not in self.entry_ids:
                 # New field - create entry in log
                 entry_id = self.log.start(
                     key,
-                    newValue.getWPILOGType(),
+                    newValue.get_wpilog_type(),
                     (
                         wpilogconstants.entryMetadata
                         if field_unit is None
-                        else wpilogconstants.entryMetadataUnits.replace(
-                            "$UNITSTR", field_unit
-                        )
+                        else wpilogconstants.entryMetadataUnits.replace("$UNITSTR", field_unit)
                     ),
-                    table.getTimestamp(),
+                    table.timestamp,
                 )
-                self.entryIds[key] = entry_id
-                self.entryTypes[key] = newValue.log_type
+                self.entry_ids[key] = entry_id
+                self.entry_types[key] = newValue.log_type
                 if field_unit is not None:
-                    self.entryUnits[key] = field_unit
+                    self.entry_units[key] = field_unit
 
                 append_data = True
             elif newValue != old_map.get(key):
@@ -293,59 +323,57 @@ class WPILOGWriter(LogDataReceiver):
                 append_data = True
 
             # Detect and warn about type changes
-            elif newValue.log_type != self.entryTypes[key]:
-                print(
+            elif newValue.log_type != self.entry_types[key]:
+                logger.warning(
                     f"[WPILOGWriter] Type of {key} changed from "
-                    f"{self.entryTypes[key]} to {newValue.log_type}, skipping log"
+                    f"{self.entry_types[key]} to {newValue.log_type}, skipping log"
                 )
                 continue
 
             if append_data:
-                entry_id = self.entryIds[key]
+                entry_id = self.entry_ids[key]
                 # check if unit changed
-                if field_unit is not None and self.entryUnits.get(key) != field_unit:
-                    self.log.setMetadata(
-                        entry_id,
-                        wpilogconstants.entryMetadataUnits.replace(
-                            "$UNITSTR", field_unit
-                        ),
-                        table.getTimestamp(),
+                if field_unit is not None and self.entry_units.get(key) != field_unit:
+                    self.log.set_metadata(
+                        entry_id, wpilogconstants.entryMetadataUnits.replace("$UNITSTR", field_unit), table.timestamp
                     )
-                    self.entryUnits[key] = field_unit
+                    self.entry_units[key] = field_unit
 
                 match field_type:
                     case LogValue.LoggableType.Raw:
-                        self.log.appendRaw(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_raw(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.Boolean:
-                        self.log.appendBoolean(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_boolean(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.Integer:
-                        self.log.appendInteger(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_integer(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.Float:
-                        self.log.appendFloat(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_float(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.Double:
-                        self.log.appendDouble(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_double(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.String:
-                        self.log.appendString(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_string(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.BooleanArray:
-                        self.log.appendBooleanArray(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_boolean_array(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.IntegerArray:
-                        self.log.appendIntegerArray(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_integer_array(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.FloatArray:
-                        self.log.appendFloatArray(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_float_array(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.DoubleArray:
-                        self.log.appendDoubleArray(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_double_array(entry_id, newValue.value, table.get_timestamp())
 
                     case LogValue.LoggableType.StringArray:
-                        self.log.appendStringArray(entry_id, newValue.value, table.getTimestamp())
+                        self.log.append_string_array(entry_id, newValue.value, table.get_timestamp())
 
-        self.log.flush()
+        if not self._background:
+            self.log.flush()
+
         self.last_table = table

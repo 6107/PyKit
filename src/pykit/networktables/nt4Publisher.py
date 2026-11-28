@@ -1,21 +1,37 @@
+# ------------------------------------------------------------------------ #
+#      o-o      o                o                                         #
+#     /         |                |                                         #
+#    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
+#     \    |  | |  | |-' |   \   o | | |  |  /   /                         #
+#      o-o o--O o-o  o-o o    o-o  o-o-o--O o-o o-o                        #
+#             |                           |                                #
+#          o--o                        o--o                                #
+#                        o--o      o         o                             #
+#                        |   |     |         |  o                          #
+#                        O-Oo  o-o O-o  o-o -o-    o-o o-o                 #
+#                        |  \  | | |  | | |  |  | |     \                  #
+#                        o   o o-o o-o  o-o  o  |  o-o o-o                 #
+#                                                                          #
+#    Jemison High School - Huntsville Alabama                              #
+# ------------------------------------------------------------------------ #
 """
 NT4 (NetworkTables 4) Publisher for Real-Time Telemetry Streaming
 
 This module provides NT4Publisher, a data receiver that streams robot telemetry to
-NetworkTables for real-time monitoring via SmartDashboard, Elastic Dashboard, or
-other NT4-compatible dashboards.
+NetworkTables for real-time monitoring via Elastic, or
+other NT4-compatible Elastic.
 
 Key Features:
-- Real-Time Streaming: Publishes telemetry at 50 Hz to networked dashboards
+- Real-Time Streaming: Publishes telemetry at 50 Hz to networked Elastic
 - Delta Detection: Only publishes values that have changed to reduce network traffic
 - Type-Aware Publishing: Automatically handles all LogValue types with correct NT4 format
-- Unit Metadata: Preserves unit information for dashboard visualization
+- Unit Metadata: Preserves unit information for Elastic visualization
 - AdvantageKit Compatibility: Can mimic AdvantageKit namespace for tool compatibility
 - Lazy Publisher Creation: Publishers created on-demand for new topics
 
 Architecture:
 LogTable (from Logger) → NT4Publisher.put_table() → NetworkTables server
-                                                   → SmartDashboard/Elastic clients
+                                                   → Elastic clients
 
 Delta Detection Algorithm:
 Each cycle, compares new LogTable values with previous cycle's values.
@@ -24,9 +40,9 @@ This significantly reduces network bandwidth, especially with many unchanging va
 
 Usage:
     publisher = NT4Publisher(act_like_akit=False)  # Use "/PyKit" namespace
-    Logger.addDataReciever(publisher)
+    Logger.add_data_receiver(publisher)
 
-    # Data automatically published each cycle via Logger.periodicAfterUser()
+    # Data automatically published each cycle via Logger.periodic_after_user()
 """
 
 from ntcore import (
@@ -37,18 +53,17 @@ from ntcore import (
     PubSubOptions,
 )
 
-from pykit.logdatareceiver import LogDataReceiver
-from pykit.logtable import LogTable
-from pykit.logvalue import LogValue
+from lib_6107.pykit.logdatareceiver import LogDataReceiver
+from lib_6107.pykit.logtable import LogTable
+from lib_6107.pykit.logvalue import LogValue
 
 
 class NT4Publisher(LogDataReceiver):
     """
-    NetworkTables (NT4) data receiver for real-time telemetry streaming to dashboards.
+    NetworkTables (NT4) data receiver for real-time telemetry streaming to Elastic.
 
     NT4Publisher implements the LogDataReceiver interface to stream robot telemetry
-    to NetworkTables, enabling real-time monitoring and debugging via SmartDashboard,
-    Elastic Dashboard, or other NT4-compatible visualization tools.
+    to NetworkTables, enabling real-time monitoring and debugging via Elastic, or other NT4-compatible visualization tools.
 
     Design Architecture:
 
@@ -62,7 +77,7 @@ class NT4Publisher(LogDataReceiver):
        publisher method (setBoolean, setDouble, setRaw, etc.) for each value.
 
     4. Unit Metadata: Preserves unit information as NT4 topic properties for
-       dashboard visualization (e.g., "meters", "RPM", "volts").
+       Elastic visualization (e.g., "meters", "RPM", "volts").
 
     5. Namespace Modes:
        - "/PyKit" (default): Custom namespace for pykit logger
@@ -73,7 +88,7 @@ class NT4Publisher(LogDataReceiver):
     ```
     Robot Operation
          ↓
-    Logger.periodicAfterUser()
+    Logger.periodic_after_user()
          ↓
     NT4Publisher.put_table(LogTable)
          ↓
@@ -85,7 +100,7 @@ class NT4Publisher(LogDataReceiver):
          ↓
     PublishValue(to NetworkTables)
          ↓
-    SmartDashboard / Elastic / Custom Dashboards
+    Elastic / custom clients
     ```
 
     Network Efficiency:
@@ -112,8 +127,8 @@ class NT4Publisher(LogDataReceiver):
 
     Compatibility:
     - AdvantageKit Mode: Compatible with AdvantageScope, AdvantageKit, etc.
-    - PyKit Mode: Custom namespace suitable for custom dashboards
-    - Both: Compatible with SmartDashboard, Elastic Dashboard
+    - PyKit Mode: Custom namespace suitable for custom Elastic
+    - Both: Compatible with Elastic
     """
 
     pykit_table: NetworkTable
@@ -144,7 +159,7 @@ class NT4Publisher(LogDataReceiver):
         The act_like_akit parameter determines the NetworkTable namespace:
 
         - act_like_akit=False (default): Publishes to "/PyKit" namespace
-          └── Suitable for custom dashboards and pykit-aware tools
+          └── Suitable for custom Elastic and pykit-aware tools
           └── Clean namespace without collision concerns
 
         - act_like_akit=True: Publishes to "/AdvantageKit" namespace
@@ -152,18 +167,18 @@ class NT4Publisher(LogDataReceiver):
           └── Enables cross-tool compatibility when AdvantageKit support is desired
 
         Both modes publish identical data, just to different table locations.
-        Choose the namespace based on your dashboard tooling and workflow.
+        Choose the namespace based on your Elastic tooling and workflow.
 
         Publisher Configuration:
 
-        The PubSubOptions.sendAll=True setting causes all values to be sent immediately
+        The PubSubOptions.send_all=True setting causes all values to be sent immediately
         to all connected clients (subscribers), ensuring low-latency delivery of telemetry
         data even if the data hasn't changed.
 
         Timestamp Publisher:
 
         A dedicated IntegerPublisher is created for the timestamp topic (e.g.,
-        "/PyKit/Timestamp"). This allows dashboards to synchronize telemetry and
+        "/PyKit/Timestamp"). This allows Elastic to synchronize telemetry and
         correlate events across multiple data sources.
 
         Args:
@@ -191,13 +206,13 @@ class NT4Publisher(LogDataReceiver):
             ```python
             # Create publisher in custom namespace (default)
             publisher = NT4Publisher()
-            Logger.addDataReciever(publisher)
+            Logger.add_data_receiver(publisher)
 
             # Or create publisher in AdvantageKit namespace for compatibility
             publisher = NT4Publisher(act_like_akit=True)
-            Logger.addDataReciever(publisher)
+            Logger.add_data_receiver(publisher)
 
-            # Data automatically streams to dashboards each cycle
+            # Data automatically streams to Elastic each cycle
             ```
 
         Note:
@@ -205,26 +220,22 @@ class NT4Publisher(LogDataReceiver):
             is registered and ready to receive log tables from the logging pipeline.
         """
         # Set up the root NetworkTable based on namespace preference
-        self.pykit_table = NetworkTableInstance.getDefault().getTable(
-            "/AdvantageKit" if act_like_akit else "/PyKit"
-        )
+        self.pykit_table = NetworkTableInstance.get_default().get_table("/AdvantageKit" if act_like_akit else "/PyKit")
 
         # Configure publisher options for immediate delivery
         options = PubSubOptions()
-        options.sendAll = True  # Send all values immediately (low latency)
+        options.send_all = True  # Send all values immediately (low latency)
 
         # Create dedicated publisher for timestamp topic
         # The timestampKey comes from LogDataReceiver base class (value: "/Timestamp")
         # We strip the leading "/" for the NT topic name
-        self.timestamp_publisher = self.pykit_table.getIntegerTopic(
-            self.timestamp_key[1:]
-        ).publish(options)
+        self.timestamp_publisher = self.pykit_table.get_integer_topic(self.timestamp_key[1:]).publish(options)
 
     def put_table(self, table: LogTable):
         """
         Publish the contents of a LogTable to NetworkTables.
 
-        This method is called once per robot cycle by Logger.periodicAfterUser() to
+        This method is called once per robot cycle by Logger.periodic_after_user() to
         stream the latest telemetry to NetworkTables. It implements delta detection
         to only publish values that have changed, significantly reducing network traffic.
 
@@ -240,7 +251,7 @@ class NT4Publisher(LogDataReceiver):
         4. Update last_table for next cycle
 
         This avoids publishing thousands of unchanged values every 20ms, reducing
-        network congestion and improving dashboard responsiveness.
+        network congestion and improving Elastic responsiveness.
 
         Publisher Management:
 
@@ -252,22 +263,22 @@ class NT4Publisher(LogDataReceiver):
         Type-Aware Publishing:
 
         The LogValue.LoggableType determines which publisher method is called:
-        - Raw: publisher.setRaw(bytes_value, timestamp)
-        - Boolean: publisher.setBoolean(bool_value, timestamp)
-        - Integer: publisher.setInteger(int_value, timestamp)
-        - Float: publisher.setFloat(float32_value, timestamp)
-        - Double: publisher.setDouble(float64_value, timestamp)
-        - String: publisher.setString(str_value, timestamp)
+        - Raw: publisher.set_raw(bytes_value, timestamp)
+        - Boolean: publisher.set_boolean(bool_value, timestamp)
+        - Integer: publisher.set_integer(int_value, timestamp)
+        - Float: publisher.set_float(float32_value, timestamp)
+        - Double: publisher.set_double(float64_value, timestamp)
+        - String: publisher.set_string(str_value, timestamp)
         - *Array types: Corresponding array publish methods
 
         Unit Metadata Handling:
 
         If a LogValue specifies a unit (e.g., "m/s", "RPM", "degrees"):
-        1. Set it as a topic property: getTopic(key).setProperty("unit", unit)
+        1. Set it as a topic property: getTopic(key).set_property("unit", unit)
         2. Track in self.units cache
         3. Detect if unit changes and update if needed
 
-        Dashboards like Elastic Dashboard use this metadata for visualization:
+        Elastic like Elastic use this metadata for visualization:
         - Display units alongside values
         - Automatic conversions (e.g., meters to feet)
         - Validate input ranges based on physical units
@@ -276,7 +287,7 @@ class NT4Publisher(LogDataReceiver):
 
         Each value is published with the same timestamp as the LogTable, ensuring
         that all telemetry from a given cycle shares a common timestamp for
-        temporal correlation in dashboards and analysis tools.
+        temporal correlation in Elastic and analysis tools.
 
         Performance Optimization:
 
@@ -341,10 +352,10 @@ class NT4Publisher(LogDataReceiver):
         Example Data Flow:
             ```python
             # Robot code logs values
-            Logger.recordOutput("Drivetrain/speed", 3.5)  # m/s
-            Logger.recordOutput("Drivetrain/heading", 90.0)  # degrees
+            Logger.record_output("Drivetrain/speed", 3.5)  # m/s
+            Logger.record_output("Drivetrain/heading", 90.0)  # degrees
 
-            # Logger.periodicAfterUser() calls
+            # Logger.periodic_after_user() calls
             publisher.put_table(entry)
 
             # If speed changed from 3.2 to 3.5:
@@ -353,11 +364,11 @@ class NT4Publisher(LogDataReceiver):
             # If heading unchanged at 90.0:
             #   Skips publishing (delta detected)
 
-            # Dashboard shows updated speed in real-time
+            # Elastic shows updated speed in real-time
             ```
         """
         # Publish the current timestamp
-        self.timestamp_publisher.set(table.getTimestamp(), table.getTimestamp())
+        self.timestamp_publisher.set(table.get_timestamp(), table.get_timestamp())
 
         # Compare with previous table to only publish changes
         new_map = table.get_all(False)  # Get all entries from new table
@@ -378,51 +389,49 @@ class NT4Publisher(LogDataReceiver):
             if publisher is None:
                 # First time seeing this topic: create a new publisher
                 # Use the NT4 type from the LogValue for proper type handling
-                publisher = self.pykit_table.getTopic(key).genericPublish(
-                    newValue.getNT4Type()
-                )
+                publisher = self.pykit_table.get_topic(key).generic_publish(newValue.get_nt4_type())
                 self.publishers[key] = publisher
 
                 # If the value has a unit, set it as a topic property
                 if unit is not None:
-                    self.pykit_table.getTopic(key).setProperty("unit", unit)
+                    self.pykit_table.get_topic(key).set_property("unit", unit)
                     self.units[key] = unit
 
             # Update unit if it has changed since last publish
             if unit is not None and self.units.get(key) != unit:
-                self.pykit_table.getTopic(key).setProperty("unit", unit)
+                self.pykit_table.get_topic(key).set_property("unit", unit)
                 self.units[key] = unit
 
             # Debug: Print properties when units are present (can be removed in production)
             if unit is not None:
-                print(self.pykit_table.getTopic(key).getProperties())
+                print(self.pykit_table.get_topic(key).get_properties())
 
             # Publish the value with the appropriate type-specific method
             # All values include the timestamp for temporal correlation
             match newValue.log_type:
                 case LogValue.LoggableType.Raw:
-                    publisher.setRaw(newValue.value, table.getTimestamp())
+                    publisher.set_raw(newValue.value, table.get_timestamp())
 
                 case LogValue.LoggableType.Boolean:
-                    publisher.setBoolean(newValue.value, table.getTimestamp())
+                    publisher.set_boolean(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.Integer:
-                    publisher.setInteger(newValue.value, table.getTimestamp())
+                    publisher.set_integer(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.Float:
-                    publisher.setFloat(newValue.value, table.getTimestamp())
+                    publisher.set_float(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.Double:
-                    publisher.setDouble(newValue.value, table.getTimestamp())
+                    publisher.set_double(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.String:
-                    publisher.setString(newValue.value, table.getTimestamp())
+                    publisher.set_string(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.BooleanArray:
-                    publisher.setBooleanArray(newValue.value, table.getTimestamp())
+                    publisher.set_boolean_array(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.IntegerArray:
-                    publisher.setIntegerArray(newValue.value, table.getTimestamp())
+                    publisher.set_integer_array(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.FloatArray:
-                    publisher.setFloatArray(newValue.value, table.getTimestamp())
+                    publisher.set_float_array(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.DoubleArray:
-                    publisher.setDoubleArray(newValue.value, table.getTimestamp())
+                    publisher.set_double_array(newValue.value, table.get_timestamp())
                 case LogValue.LoggableType.StringArray:
-                    publisher.setStringArray(newValue.value, table.getTimestamp())
+                    publisher.set_string_array(newValue.value, table.get_timestamp())
 
         # Update last_table for next cycle's delta detection
         self.last_table = table

@@ -1,3 +1,19 @@
+# ------------------------------------------------------------------------ #
+#      o-o      o                o                                         #
+#     /         |                |                                         #
+#    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
+#     \    |  | |  | |-' |   \   o | | |  |  /   /                         #
+#      o-o o--O o-o  o-o o    o-o  o-o-o--O o-o o-o                        #
+#             |                           |                                #
+#          o--o                        o--o                                #
+#                        o--o      o         o                             #
+#                        |   |     |         |  o                          #
+#                        O-Oo  o-o O-o  o-o -o-    o-o o-o                 #
+#                        |  \  | | |  | | |  |  | |     \                  #
+#                        o   o o-o o-o  o-o  o  |  o-o o-o                 #
+#                                                                          #
+#    Jemison High School - Huntsville Alabama                              #
+# ------------------------------------------------------------------------ #
 """
 Log Data Receiver Module
 
@@ -13,7 +29,7 @@ Log receivers are used in several contexts:
 Subclasses implement the specific I/O and processing logic for each backend.
 """
 
-from pykit.logtable import LogTable
+from lib_6107.pykit.logtable import LogTable
 
 
 class LogDataReceiver:
@@ -66,7 +82,7 @@ class LogDataReceiver:
 
     def start(self):
         """
-        Called once when the logging process starts (typically in robotInit).
+        Called once when the logging process starts (typically in robot_init).
 
         Subclasses should override this method to perform one-time initialization
         tasks such as opening files, establishing connections, allocating buffers,

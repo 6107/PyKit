@@ -3,41 +3,56 @@ requires = ["uv_build>=0.9.18,<0.10.0"]
 build-backend = "uv_build"
 
 [project]
-name = "robotpy-pykit"
-version = "1.0.5"
+name = "pykit-6107"
+version = "2027.0.0.0a8"
+requires-python = ">=3.14"
 description = "A logging, telemetry, and replay framework for FRC robots running python"
 readme = "README.md"
-authors = [{ name = "Luke Maxwell", email = "luke@whsrobotics.org" }]
+
+# Note: Original author is [{ name = "Luke Maxwell", email = "luke@whsrobotics.org" }]
+authors = [{ name = "Chip Boling", email = "chip@bcsw.net" }]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 keywords = ["pykit", "frc", "robotics", "logging", "telemetry", "replay"]
+
 dependencies = [
-    "pyntcore >=2026.1.1",
-    "robotpy-wpimath >=2026.1.1",
-    "robotpy-wpiutil >=2026.1.1",
-    "wpilib>=2026.1.1",
-    "robotpy-hal >=2026.1.1",
-    "pyfrc >= 2026.0.1",
+    "pyntcore        >= 2027.0.0a8",
+    "robotpy-wpimath >= 2027.0.0a8",
+    "robotpy-wpiutil >= 2027.0.0a8",
+    "wpilib          >= 2027.0.0a8",
+    "robotpy-hal     >= 2027.0.0a8",
 ]
-requires-python = ">=3.14"
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Build Tools",
+    "Programming Language :: Python :: 3.14",
+]
 
 [project.optional-dependencies]
-commands = ["robotpy-commands-v2 >=2026.2.2"]
+commands = ["robotpy-commands-v2 >= 2027.0.0a8"]
 
 [dependency-groups]
 dev = [
-    "pytest >=9.0.3",
-    "pytest-cov >=6.0.0",
-    "robotpy-commands-v2 >=2026.2.2",
+    "pytest      >= 9.0.3",
+    "pytest-cov  >= 6.0.0",
+    "pylint      >= 4.0.5",
+    "bandit      >= 1.9.4",
+    "robotpy-commands-v2 >= 2027.0.0a8",
+    "pip-licenses>= 5.5.5",
+    "pip-audit   >= 2.10.1",
+    "ruff        >= 0.15.16",
+    "ty          >= 0.0.48",
+    "coverage    >= 7.14.1",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
-
 [project.urls]
-Homepage = "https://github.com/1757WestwoodRobotics/PyKit"
+Homepage = "https://github.com/6107/pykit-6107"
 
 [tool.mypy]
 python_version = "3.14"
@@ -54,3 +69,23 @@ module-name = "pykit"
 [[tool.mypy.overrides]]
 module = ["untyped_package.*"]
 follow_untyped_imports = true
+
+[tool.ruff.lint]
+select = [
+    "E", # pycodestyle errors
+    "W", # pycodestyle warnings
+    "F", # pyflakes
+    "I", # isort (import ordering)
+    "UP", # pyupgrade
+    "B", # flake8-bugbear
+    "C4", # flake8-comprehensions
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501", # line length is enforced by the formatter/line-length setting instead
+    "UP046"
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

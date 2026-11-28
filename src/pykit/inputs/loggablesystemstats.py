@@ -1,3 +1,19 @@
+# ------------------------------------------------------------------------ #
+#      o-o      o                o                                         #
+#     /         |                |                                         #
+#    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
+#     \    |  | |  | |-' |   \   o | | |  |  /   /                         #
+#      o-o o--O o-o  o-o o    o-o  o-o-o--O o-o o-o                        #
+#             |                           |                                #
+#          o--o                        o--o                                #
+#                        o--o      o         o                             #
+#                        |   |     |         |  o                          #
+#                        O-Oo  o-o O-o  o-o -o-    o-o o-o                 #
+#                        |  \  | | |  | | |  |  | |     \                  #
+#                        o   o o-o o-o  o-o  o  |  o-o o-o                 #
+#                                                                          #
+#    Jemison High School - Huntsville Alabama                              #
+# ------------------------------------------------------------------------ #
 """
 Logged System Statistics Module for Robot Health Monitoring
 
@@ -14,7 +30,7 @@ with logging efficiency:
 - Network Connections: ~Every 10 seconds (500 cycle interval)
 
 Typical Usage:
-    LoggedSystemStats.save_to_table(entry.getSubTable("SystemStats"))
+    LoggedSystemStats.save_to_table(entry.get_sub_table("SystemStats"))
 
 Data Captured:
 - Hardware: FPGA version, revision, serial number, team number, comments
@@ -24,22 +40,10 @@ Data Captured:
 All timing is based on 50 Hz periodic calls (20 ms cycle time).
 """
 
-from hal import (
-    getBrownedOut,
-    getComments,
-    getCommsDisableCount,
-    getFPGAButton,
-    getFPGARevision,
-    getFPGAVersion,
-    getRSLState,
-    getSerialNumber,
-    getSystemActive,
-    getSystemTimeValid,
-    getTeamNumber,
-)
 from ntcore import NetworkTableInstance
+from wpilib import RobotController
 
-from pykit.logtable import LogTable
+from lib_6107.pykit.logtable import LogTable
 
 
 class LoggedSystemStats:
@@ -69,7 +73,7 @@ class LoggedSystemStats:
        - System Time Valid: Whether the system clock is synchronized
 
     3. NetworkTables Connections (captured every ~10 second, 500 cycle interval):
-       - Connected Clients: List of dashboard and supporting systems connected via NT
+       - Connected Clients: List of Elastic and supporting systems connected via NT
        - Per-Client Metadata: IP address, port, protocol version
        - Connection State: Whether each client is currently connected or disconnected
 
@@ -131,16 +135,14 @@ class LoggedSystemStats:
         frequencies to balance monitoring visibility with logging efficiency.
 
         Called Each Cycle:
-        Invoked once per robot periodic cycle (50 Hz, 20 ms) from Logger.periodicAfterUser():
+        Invoked once per robot periodic cycle (50 Hz, 20 ms) from Logger.periodic_after_user():
 
         ```python
-        LoggedSystemStats.save_to_table(entry.getSubTable("SystemStats"))
+        LoggedSystemStats.save_to_table(entry.get_sub_table("SystemStats"))
         ```
-
         Sampling Strategy:
 
         1. Pass 0 (First call, ~0 ms into match):
-           - FPGA Version and Revision
            - Serial Number (unique roboRIO identifier)
            - Team Number
            - User Comments
@@ -159,7 +161,7 @@ class LoggedSystemStats:
            - NetworkTables Client Connections
            - Per-Client Metadata: IP address, port, protocol version
            - Connection Status: Current connected/disconnected state
-           Networking changes slowly but is important for robot-to-dashboard comms.
+           Networking changes slowly but is important for robot-to-Elastic comms.
 
         Connection Tracking Logic:
 
@@ -187,12 +189,9 @@ class LoggedSystemStats:
         Data Organization in LogTable:
         ```
         SystemStats/
-        ├── FPGAVersion (int) - One-time, first call
-        ├── FPGARevision (int)
-        ├── SerialNumber (str)
+        ├── SerialNumber (str) - One-time, first call
         ├── Comments (str)
         ├── TeamNumber (int)
-        ├── FPGAButton (bool)
         ├── SystemActive (bool) - Every 4 seconds
         ├── BrownedOut (bool)
         ├── CommsDisabledCount (int)
@@ -208,7 +207,7 @@ class LoggedSystemStats:
 
         Args:
             table (LogTable): The LogTable subtable to write system stats to.
-                Typically: entry.getSubTable("SystemStats")
+                Typically: entry.get_sub_table("SystemStats")
                 Will be populated with one-time, periodic, and connection data.
 
         Side Effects:
@@ -237,30 +236,41 @@ class LoggedSystemStats:
         """
         # Limit how and when to save off statistics here since this can be expensive
         # These are only called the first time (pass 0)
+        #
+        # TODO: Look at moving this into a C++ class or some type of shared memory
+        #       app like AdvantagKit does.
+        #
         if cls.save_pass == 0:
             # for some reason these return tuples of length 2, take the first element
             # This is a legacy artifact from C++ HAL bindings
-            table.put("FPGAVersion", getFPGAVersion()[0])
-            table.put("FPGARevision", getFPGARevision()[0])
-            table.put("SerialNumber", getSerialNumber())
-            table.put("Comments", getComments())
-            table.put("TeamNumber", getTeamNumber())
-            table.put("FPGAButton", getFPGAButton()[0])
+            print("TODO: Some stuff no longer supported in 2027")
+            table.put("SerialNumber", RobotController.get_serial_number())
+            table.put("Comments", RobotController.get_comments())
+            table.put("TeamNumber", RobotController.get_team_number())
 
         # These capture system health at about once every 4 seconds (200 passes @ 50 Hz)
         if cls.save_pass % 199 == 0:
-            table.put("SystemActive", getSystemActive()[0])
-            table.put("BrownedOut", getBrownedOut()[0])
-            table.put("CommsDisabledCount", getCommsDisableCount()[0])
-            table.put("RSLState", getRSLState()[0])
-            table.put("SystemTimeValid", getSystemTimeValid()[0])
+            table.put("SystemActive", RobotController.is_sys_active())
+            table.put("BatteryVoltage", RobotController.get_battery_voltage())
+            table.put("BrownedOut", RobotController.is_browned_out())
+            table.put("CommsDisabledCount", RobotController.get_comms_disable_count())
+            table.put("RSLState", RobotController.get_rsl_state())
+            table.put("EpochTimeValid", RobotController.is_system_time_valid())
+
+            # table.put("CANStatus", RobotController.get_can_status())
+            table.put("CPU/Temperature", RobotController.get_cpu_temp())
+
+            table.put("3v3Enabled", RobotController.get_enabled_3v3())
+            table.put("3v3CurrentVolts", RobotController.get_voltage_3v3())
+            table.put("3v3Current", RobotController.get_current_3v3())
+            table.put("3v3FaultCount", RobotController.get_fault_count_3v3())
 
         # These capture network connections at about once every 10 seconds (500 passes @ 50 Hz)
         if cls.save_pass % 499 == 0:
-            nt_clients_table = table.getSubTable("NTClients")
+            nt_clients_table = table.get_sub_table("NTClients")
 
             # Query current NetworkTables connections
-            nt_connections = NetworkTableInstance.getDefault().getConnections()
+            nt_connections = NetworkTableInstance.get_default().get_connections()
 
             # Build set of currently connected remote client IDs
             nt_remote_ids = set()
@@ -272,7 +282,7 @@ class LoggedSystemStats:
                 nt_remote_ids.add(connection.remote_id)
 
                 # Log metadata for this connected client
-                nt_client_table = nt_clients_table.getSubTable(connection.remote_id)
+                nt_client_table = nt_clients_table.get_sub_table(connection.remote_id)
                 nt_client_table.put("Connected", True)
                 nt_client_table.put("IPAddress", connection.remote_ip)
                 nt_client_table.put("RemotePort", connection.remote_port)
@@ -281,11 +291,14 @@ class LoggedSystemStats:
             # Mark any clients that were previously connected but are now disconnected
             # These are the remote IDs that were in last_nt_remote_ids but not in nt_remote_ids
             for remoteId in LoggedSystemStats.last_nt_remote_ids:
-                nt_client_table = nt_clients_table.getSubTable(remoteId)
+                nt_client_table = nt_clients_table.get_sub_table(remoteId)
                 nt_client_table.put("Connected", False)
 
             # Update tracking set for next sample
             LoggedSystemStats.last_nt_remote_ids = nt_remote_ids
+
+            # TODO: Also add Network Status (Rx/Tx counts, + errors
+            # TODO: Also add CAN Bus Status (Rx/Tx counts, + errors
 
         # Increment pass counter for next call
         cls.save_pass += 1

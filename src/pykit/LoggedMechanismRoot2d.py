@@ -16,11 +16,11 @@
 # ------------------------------------------------------------------------ #
 
 from ntcore import DoublePublisher, NetworkTable
-from wpimath.geometry import Pose3d, Rotation3d, Transform3d
-from wpimath.units import degreesToRadians, meters
+from wpimath import Pose3d, Rotation3d, Transform3d
+from wpimath.units import degrees_to_radians, meters
 
-from pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
-from pykit.logtable import LogTable
+from lib_6107.pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
+from lib_6107.pykit.logtable import LogTable
 
 
 class LoggedMechanismRoot2d:
@@ -29,7 +29,7 @@ class LoggedMechanismRoot2d:
     Represents the base (anchor) point of a 2D mechanism visualization system.
     Unlike LoggedMechanismObject2d, root nodes have fixed 2D coordinates that serve
     as the starting point for all child mechanism objects. The root publishes its
-    position to NetworkTable for real-time visualization in dashboards like AdvantageScope.
+    position to NetworkTable for real-time visualization in Elastic like AdvantageScope.
 
     Roots act as containers for child LoggedMechanismObject2d nodes, forming a tree
     hierarchy that can be recursively converted to 3D poses for 3D visualization.
@@ -128,7 +128,7 @@ class LoggedMechanismRoot2d:
         self._objects[name] = obj
 
         if self._table is not None:
-            obj.update(self._table.getSubTable(name))
+            obj.update(self._table.get_sub_table(name))
 
         return obj
 
@@ -147,7 +147,7 @@ class LoggedMechanismRoot2d:
         Note:
             Changes are immediately flushed to NetworkTable publishers if one is
             connected. The mechanism's 3D representation updates automatically in
-            connected dashboards.
+            connected Elastic.
         """
         self._x, self._y = x, y
         self.flush()
@@ -174,16 +174,16 @@ class LoggedMechanismRoot2d:
         if self._x_publisher is not None:
             self._x_publisher.close()
 
-        self._x_publisher = table.getDoubleTopic("x").publish()
+        self._x_publisher = table.get_double_topic("x").publish()
 
         if self._y_publisher is not None:
             self._y_publisher.close()
 
-        self._y_publisher = table.getDoubleTopic("y").publish()
+        self._y_publisher = table.get_double_topic("y").publish()
         self.flush()
 
         for obj in self._objects.values():
-            obj.update(self._table.getSubTable(obj.get_name()))
+            obj.update(self._table.get_sub_table(obj.get_name()))
 
     def get_name(self) -> str:
         """Get the unique name of this root node.
@@ -229,7 +229,7 @@ class LoggedMechanismRoot2d:
         table.put("y", self._y)
 
         for obj in self._objects.values():
-            obj.log_output(table.getSubTable(obj.get_name()))
+            obj.log_output(table.get_sub_table(obj.get_name()))
 
     def generate3d_mechanism(self) -> list[Pose3d]:
         """Convert this 2D mechanism tree into a series of 3D poses for visualization.
@@ -265,7 +265,7 @@ class LoggedMechanismRoot2d:
         for obj in self._objects.values():
             # Convert 2D angle to 3D rotation
             # Note: +rotation in 2D is -pitch in 3D (coordinate frame inversion)
-            new_rotation = Rotation3d(0, degreesToRadians(-obj.get_angle()), 0)
+            new_rotation = Rotation3d(0, degrees_to_radians(-obj.get_angle()), 0)
 
             # Generate the pose for the pivot point
             new_pose = Pose3d(initial_pose.translation(), new_rotation)
@@ -273,7 +273,7 @@ class LoggedMechanismRoot2d:
 
             # Recursively process the child's descendants starting from the end
             # of this ligament (transformed along its length in the rotated frame)
-            next_pose = new_pose.transformBy(Transform3d(obj.get_object2d_range(), 0, 0, Rotation3d()))
+            next_pose = new_pose.transform_by(Transform3d(obj.get_object2d_range(), 0, 0, Rotation3d()))
             more_poses: list[Pose3d] = obj.generate3d_mechanism(next_pose)
             poses.extend(more_poses)
 

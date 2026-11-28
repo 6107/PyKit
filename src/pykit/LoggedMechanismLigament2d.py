@@ -1,3 +1,19 @@
+# ------------------------------------------------------------------------ #
+#      o-o      o                o                                         #
+#     /         |                |                                         #
+#    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
+#     \    |  | |  | |-' |   \   o | | |  |  /   /                         #
+#      o-o o--O o-o  o-o o    o-o  o-o-o--O o-o o-o                        #
+#             |                           |                                #
+#          o--o                        o--o                                #
+#                        o--o      o         o                             #
+#                        |   |     |         |  o                          #
+#                        O-Oo  o-o O-o  o-o -o-    o-o o-o                 #
+#                        |  \  | | |  | | |  |  | |     \                  #
+#                        o   o o-o o-o  o-o  o  |  o-o o-o                 #
+#                                                                          #
+#    Jemison High School - Huntsville Alabama                              #
+# ------------------------------------------------------------------------ #
 """
 Logged Mechanism Ligament 2D Module
 
@@ -10,18 +26,18 @@ A ligament has:
 - Position: Determined by its parent joint
 - Length: Distance from parent to end point
 - Angle: Rotation from parent coordinate frame
-- Color: Visual appearance in dashboard
+- Color: Visual appearance in Elastic
 - Line weight: Thickness of the rendered line
 
-Ligaments support real-time visualization in dashboards (SmartDashboard,
+Ligaments support real-time visualization in Elastic (and
 AdvantageScope) with NetworkTables two-way binding for interactive updates.
 
 Typical Usage:
     ```python
-    root = mechanism.getRoot("Base", 5.0, 5.0)
+    root = mechanism.get_root("Base", 5.0, 5.0)
     ligament = root.appendLigament2d("Arm", length=3.0, angle=45.0)
-    ligament.setColor(Color8Bit(Color.kRed))
-    ligament.setLineWeight(5.0)
+    ligament.set_color(Color8Bit(Color.RED))
+    ligament.set_line_weight(5.0)
     ```
 
 Credit: Jemison High School - Huntsville Alabama
@@ -30,13 +46,13 @@ Credit: Jemison High School - Huntsville Alabama
 # ...existing header comments...
 
 # from ntcore import DoubleEntry, StringEntry, StringPublisher
-from ntcore import NetworkTable
-from wpilib import Color8Bit
-from wpimath.geometry import Rotation2d
+from ntcore import DoubleEntry, NetworkTable, StringEntry, StringPublisher
+from wpimath import Rotation2d
 from wpimath.units import degrees, meters
+from wpiutil import Color8Bit
 
-from pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
-from pykit.logtable import LogTable
+from lib_6107.pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
+from lib_6107.pykit.logtable import LogTable
 
 
 class LoggedMechanismLigament2d(LoggedMechanismObject2d):
@@ -62,16 +78,16 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
     - 270° points down (-Y direction)
 
     NetworkTables Integration:
-    When published to a dashboard, creates NetworkTables entries for:
+    When published to a Elastic, creates NetworkTables entries for:
     - "angle": Current angle in degrees (bidirectional)
     - "length": Current length in meters (bidirectional)
     - "color": Hex color string (bidirectional)
     - "weight": Line weight in pixels (bidirectional)
     - ".type": "line" (read-only, identifies component type)
 
-    Dashboard updates are bidirectional: changes made in the dashboard (e.g., via
+    Elastic updates are bidirectional: changes made in the Elastic (e.g., via
     widgets) are reflected in the ligament state, and programmatic changes are
-    immediately sent to the dashboard.
+    immediately sent to the Elastic.
 
     Logging:
     Ligament state (angle, length, color, weight) is recorded to logs for replay
@@ -91,32 +107,36 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
     Example:
         ```python
-        from wpilib import Color8Bit, Color
+        from wpiutil import Color, Color8Bit
         from wpimath.units import meters, degrees
 
         # Create mechanism and root
         mechanism = LoggedMechanism2d(10.0, 10.0)
-        root = mechanism.getRoot("Base", 5.0, 5.0)
+        root = mechanism.get_root("Base", 5.0, 5.0)
 
         # Create a ligament (45 degrees, 3 meters long, default color)
         arm = root.appendLigament2d("Arm", 3.0, 45.0)
 
         # Customize appearance
-        arm.setColor(Color8Bit(Color.kRed))
-        arm.setLineWeight(5.0)
+        arm.set_color(Color8Bit(Color.RED))
+        arm.set_line_weight(5.0)
 
         # Update during robot operation
-        arm.setAngle(Rotation2d.fromDegrees(60.0))
+        arm.set_angle(Rotation2d.from_degrees(60.0))
 
         # Query current state
-        current_angle = arm.getAngle()
+        current_angle = arm.get_angle()
         ```
     """
 
-    def __init__(self, name: str,  # pylint: disable=too-many-positional-arguments
-                 length: meters, angle: degrees,
-                 linewidth: float | None = 10,
-                 color: Color8Bit | None = None):
+    def __init__(
+        self,
+        name: str,  # pylint: disable=too-many-positional-arguments
+        length: meters,
+        angle: degrees,
+        linewidth: float | None = 10,
+        color: Color8Bit | None = None,
+    ):
         """
         Create a new ligament with the specified properties.
 
@@ -138,7 +158,7 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
                 but not mechanism behavior.
             color (Optional[Color8Bit]): The RGB color for the ligament visualization.
                 Defaults to orange (235, 137, 52) if not specified. Use Color8Bit
-                with predefined colors (Color.kRed, Color.kBlue) or custom RGB values.
+                with predefined colors (Color.RED, Color.BLUE) or custom RGB values.
 
         Raises:
             ValueError: Potentially raised by parent class if name is invalid.
@@ -162,11 +182,21 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
                 length=2.5,
                 angle=90.0,
                 linewidth=8,
-                color=Color8Bit(Color.kGreen)
+                color=Color8Bit(Color.GREEN)
             )
             ```
         """
-        # ...existing code...
+        super().__init__(name)
+        self._type_pub: StringPublisher | None = None
+        self._angle_entry: DoubleEntry | None = None
+        self._color_entry: StringEntry | None = None
+        self._length_entry: DoubleEntry | None = None
+        self._weight_entry: DoubleEntry | None = None
+
+        self._angle: degrees = angle
+        self._color: str = (color or Color8Bit(235, 137, 52)).hex_string()
+        self._length: meters = length
+        self._weight: float = linewidth
 
     def close(self) -> None:
         """
@@ -196,14 +226,24 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             # ligament is now unusable
             ```
         """
-        # ...existing code...
+        super().close()
+
+        type_pub, self._type_pub = self._type_pub, None
+        angle_entry, self._angle_entry = self._angle_entry, None
+        color_entry, self._color_entry = self._color_entry, None
+        length_entry, self._length_entry = self._length_entry, None
+        weight_entry, self._weight_entry = self._weight_entry, None
+
+        for resource in (type_pub, angle_entry, color_entry, length_entry, weight_entry):
+            if resource is not None:
+                resource.close()
 
     def set_angle(self, angle: degrees | Rotation2d) -> None:
         """
         Set the angle of this ligament from its parent frame.
 
         Updates the ligament rotation immediately in local state and syncs to
-        NetworkTables if connected to a dashboard. Changes are visible in real-time
+        NetworkTables if connected to a Elastic. Changes are visible in real-time
         during operation and recorded to logs for replay.
 
         Angle Convention:
@@ -221,47 +261,56 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Side Effects:
             - Updates self._angle
-            - If NetworkTables entry exists, publishes new angle to dashboard
-            - Dashboard visualization updates immediately
+            - If NetworkTables entry exists, publishes new angle to Elastic
+            - Elastic visualization updates immediately
 
         Example:
             ```python
-            ligament.setAngle(45.0)  # Direct angle
-            ligament.setAngle(Rotation2d.fromDegrees(90.0))  # From Rotation2d
-            ligament.setAngle(-30.0)  # Negative angle (330°)
+            ligament.set_angle(45.0)  # Direct angle
+            ligament.set_angle(Rotation2d.from_degrees(90.0))  # From Rotation2d
+            ligament.set_angle(-30.0)  # Negative angle (330°)
             ```
         """
-        # ...existing code...
+        if isinstance(angle, Rotation2d):
+            angle = angle.degrees()
+
+        self._angle = angle
+
+        if self._angle_entry is not None:
+            self._angle_entry.set(angle)
 
     def get_angle(self) -> degrees:
         """
         Get the current angle of this ligament from its parent frame.
 
         Returns the angle in degrees. If NetworkTables is connected and the angle
-        has been modified on the dashboard, this reflects the updated value.
+        has been modified on the Elastic, this reflects the updated value.
 
         Returns:
             degrees: The current angle in degrees (0-360 range, but not clamped).
                 Example: 45.0, 90.0, 180.0, etc.
 
         Side Effects:
-            - If NetworkTables entry exists, synchronizes state from dashboard
-            - Updates self._angle if dashboard modification is detected
+            - If NetworkTables entry exists, synchronizes state from Elastic
+            - Updates self._angle if Elastic modification is detected
 
         Example:
             ```python
-            current_angle = ligament.getAngle()
+            current_angle = ligament.get_angle()
             print(f"Ligament angle: {current_angle}°")
             ```
         """
-        # ...existing code...
+        if self._angle_entry is not None:
+            self._angle = self._angle_entry.get()
+
+        return self._angle
 
     def set_length(self, length: meters) -> None:
         """
         Set the length of this ligament from its parent position.
 
         Updates the distance from the parent joint to the ligament endpoint.
-        Changes are immediately reflected in the dashboard visualization and
+        Changes are immediately reflected in the Elastic visualization and
         recorded to logs for deterministic replay.
 
         Args:
@@ -271,15 +320,18 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Side Effects:
             - Updates self._length
-            - If NetworkTables entry exists, publishes new length to dashboard
-            - Dashboard visualization updates in real-time
+            - If NetworkTables entry exists, publishes new length to Elastic
+            - Elastic visualization updates in real-time
 
         Example:
             ```python
-            ligament.setLength(3.5)  # Extend to 3.5 meters
+            ligament.set_length(3.5)  # Extend to 3.5 meters
             ```
         """
-        # ...existing code...
+        self._length = length
+
+        if self._length_entry is not None:
+            self._length_entry.set(length)
 
     def get_length(self) -> meters:
         """
@@ -287,56 +339,62 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Returns the distance from the parent position to the ligament endpoint
         in meters. If NetworkTables is connected and the length has been modified
-        on the dashboard, this reflects the updated value.
+        on the Elastic, this reflects the updated value.
 
         Returns:
             meters: The current length in meters (e.g., 3.5, 2.0, etc.).
 
         Side Effects:
-            - If NetworkTables entry exists, synchronizes state from dashboard
-            - Updates self._length if dashboard modification is detected
+            - If NetworkTables entry exists, synchronizes state from Elastic
+            - Updates self._length if Elastic modification is detected
 
         Example:
             ```python
-            current_length = ligament.getLength()
+            current_length = ligament.get_length()
             print(f"Ligament extends {current_length} meters")
             ```
         """
-        # ...existing code...
+        if self._length_entry is not None:
+            self._length = self._length_entry.get()
+
+        return self._length
 
     def set_color(self, color: Color8Bit) -> None:
         """
         Set the color of this ligament for visualization.
 
-        Changes the display color in dashboards immediately. The color is stored
+        Changes the display color in Elastic immediately. The color is stored
         as a hexadecimal string and synchronized with NetworkTables.
 
         Args:
             color (Color8Bit): The new color using WPILib Color8Bit.
                 Examples:
-                - Color8Bit(Color.kRed)
+                - Color8Bit(Color.RED)
                 - Color8Bit(255, 128, 0)  # Custom RGB
                 - Color8Bit(0xFF0000)  # Direct hex
 
         Side Effects:
             - Updates self._color as hex string
-            - If NetworkTables entry exists, publishes new color to dashboard
-            - Dashboard visualization updates immediately
+            - If NetworkTables entry exists, publishes new color to Elastic
+            - Elastic visualization updates immediately
 
         Example:
             ```python
-            ligament.setColor(Color8Bit(Color.kRed))
-            ligament.setColor(Color8Bit(100, 200, 50))
+            ligament.set_color(Color8Bit(Color.RED))
+            ligament.set_color(Color8Bit(100, 200, 50))
             ```
         """
-        # ...existing code...
+        self._color = color.hex_string()
+
+        if self._color_entry is not None:
+            self._color_entry.set(self._color)
 
     def get_color(self) -> Color8Bit:
         """
         Get the current color of this ligament.
 
         Returns the color as a Color8Bit object. If NetworkTables is connected
-        and the color has been modified on the dashboard, this reflects the
+        and the color has been modified on the Elastic, this reflects the
         updated value.
 
         Returns:
@@ -344,16 +402,20 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
                 RGB components or converted to other formats.
 
         Side Effects:
-            - If NetworkTables entry exists, synchronizes state from dashboard
-            - Updates self._color if dashboard modification is detected
+            - If NetworkTables entry exists, synchronizes state from Elastic
+            - Updates self._color if Elastic modification is detected
 
         Example:
             ```python
-            current_color = ligament.getColor()
-            print(f"Ligament color: {current_color.hexString()}")
+            current_color = ligament.get_color()
+            print(f"Ligament color: {current_color.hex_string()}")
             ```
         """
-        # ...existing code...
+        if self._color_entry is not None:
+            self._color = self._color_entry.get()
+
+        hex_color = self._color.lstrip("#")
+        return Color8Bit(int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16))
 
     def set_line_weight(self, weight: float) -> None:
         """
@@ -361,7 +423,7 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Adjusts the pixel thickness of the rendered line. Thicker lines are more
         visually prominent; thinner lines create delicate visualizations. Changes
-        are visible immediately in connected dashboards.
+        are visible immediately in connected Elastic.
 
         Args:
             weight (float): The line thickness in pixels. Typical range 1-20.
@@ -370,48 +432,54 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Side Effects:
             - Updates self._weight
-            - If NetworkTables entry exists, publishes new weight to dashboard
-            - Dashboard visualization updates in real-time
+            - If NetworkTables entry exists, publishes new weight to Elastic
+            - Elastic visualization updates in real-time
 
         Example:
             ```python
-            ligament.setLineWeight(5.0)   # Thin line
-            ligament.setLineWeight(15.0)  # Thick line
+            ligament.set_line_weight(5.0)   # Thin line
+            ligament.set_line_weight(15.0)  # Thick line
             ```
         """
-        # ...existing code...
+        self._weight = weight
+
+        if self._weight_entry is not None:
+            self._weight_entry.set(self._weight)
 
     def get_line_weight(self) -> float:
         """
         Get the current line weight (thickness) of this ligament.
 
         Returns the pixel thickness of the rendered line. If NetworkTables is
-        connected and the weight has been modified on the dashboard, this reflects
+        connected and the weight has been modified on the Elastic, this reflects
         the updated value.
 
         Returns:
             float: The current line weight in pixels (e.g., 10.0, 5.0, etc.).
 
         Side Effects:
-            - If NetworkTables entry exists, synchronizes state from dashboard
-            - Updates self._weight if dashboard modification is detected
+            - If NetworkTables entry exists, synchronizes state from Elastic
+            - Updates self._weight if Elastic modification is detected
 
         Example:
             ```python
-            current_weight = ligament.getLineWeight()
+            current_weight = ligament.get_line_weight()
             print(f"Line thickness: {current_weight} pixels")
             ```
         """
-        # ...existing code...
+        if self._weight_entry is not None:
+            self._weight = self._weight_entry.get()
+
+        return self._weight
 
     def update_entries(self, table: NetworkTable) -> None:
         """
         Initialize or update NetworkTables entries for this ligament.
 
         Creates bidirectional (get+set) NetworkTables entries for angle, length, color,
-        and weight. After this call, changes made in the dashboard are reflected in
+        and weight. After this call, changes made in the Elastic are reflected in
         the ligament state and vice versa. Typically called automatically when the
-        mechanism is published to a dashboard.
+        mechanism is published to a Elastic.
 
         Existing entries are closed before creating new ones to prevent resource leaks
         if updateEntries is called multiple times.
@@ -430,8 +498,8 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
         Side Effects:
             - Closes any existing publishers/entries
             - Creates new NT entries in the provided table
-            - Ligament becomes visible and controllable in dashboard
-            - All subsequent changes sync to the dashboard automatically
+            - Ligament becomes visible and controllable in Elastic
+            - All subsequent changes sync to the Elastic automatically
 
         Note:
             This method is called automatically by the mechanism framework and
@@ -440,11 +508,35 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
         Example:
             ```python
             # Automatic (called by framework)
-            nt_table = nt_instance.getTable("/LiveWindow/Mechanism")
-            ligament.updateEntries(nt_table.getSubTable("Arm"))
+            nt_table = nt_instance.get_table("/LiveWindow/Mechanism")
+            ligament.updateEntries(nt_table.get_sub_table("Arm"))
             ```
         """
-        # ...existing code...
+        if self._type_pub is not None:
+            self._type_pub.close()
+        self._type_pub = table.get_string_topic(".type").publish()
+
+        if self._angle_entry is not None:
+            self._angle_entry.close()
+        self._angle_entry = table.get_double_topic("angle").get_entry(0.0)
+
+        if self._length_entry is not None:
+            self._length_entry.close()
+        self._length_entry = table.get_double_topic("length").get_entry(0.0)
+
+        if self._color_entry is not None:
+            self._color_entry.close()
+        self._color_entry = table.get_string_topic("color").get_entry("")
+
+        if self._weight_entry is not None:
+            self._weight_entry.close()
+        self._weight_entry = table.get_double_topic("weight").get_entry(0.0)
+
+        self._type_pub.set("line")
+        self._angle_entry.set(self._angle)
+        self._length_entry.set(self._length)
+        self._color_entry.set(self._color)
+        self._weight_entry.set(self._weight)
 
     def log_output(self, table: LogTable) -> None:
         """
@@ -469,18 +561,24 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
 
         Side Effects:
             - Adds entries to table for this ligament
-            - Calls parent.logOutput(table) for inherited entries
+            - Calls parent.log_output(table) for inherited entries
             - Table is later flushed to disk/NetworkTables by Logger
 
         Example:
             ```python
             # Automatic via pykit logging
-            table = LogTable(fpga_time_us)
-            mechanism.logOutput(table)
+            table = LogTable(RobotController.get_monotonic_time())
+            mechanism.log_output(table)
             # table entries include ligament data
             ```
         """
-        # ...existing code...
+        table.put(".type", "line")
+        table.put("angle", self._angle)
+        table.put("length", self._length)
+        table.put("color", self._color)
+        table.put("weight", self._weight)
+
+        super().log_output(table)
 
     def get_object2d_range(self) -> meters:
         """
@@ -500,4 +598,4 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             print(f"Component extends {range_meters} from parent")
             ```
         """
-        # ...existing code...
+        return self.get_length()

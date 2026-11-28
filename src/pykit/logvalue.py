@@ -1,3 +1,19 @@
+# ------------------------------------------------------------------------ #
+#      o-o      o                o                                         #
+#     /         |                |                                         #
+#    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
+#     \    |  | |  | |-' |   \   o | | |  |  /   /                         #
+#      o-o o--O o-o  o-o o    o-o  o-o-o--O o-o o-o                        #
+#             |                           |                                #
+#          o--o                        o--o                                #
+#                        o--o      o         o                             #
+#                        |   |     |         |  o                          #
+#                        O-Oo  o-o O-o  o-o -o-    o-o o-o                 #
+#                        |  \  | | |  | | |  |  | |     \                  #
+#                        o   o o-o o-o  o-o  o  |  o-o o-o                 #
+#                                                                          #
+#    Jemison High School - Huntsville Alabama                              #
+# ------------------------------------------------------------------------ #
 """
 Log Value Module for Type-Safe Telemetry
 
@@ -10,7 +26,7 @@ Key Features:
 - Dual backend support: Maintains mappings for both WPILOG (USB/local storage) and NT4 (NetworkTables)
 - Type consistency: Prevents silent type mismatches in logged data
 - Custom types: Supports WPILib struct types and custom domain-specific types
-- Unit support: Stores physical units for visualization in dashboards
+- Unit support: Stores physical units for visualization in Elastic
 
 Type System:
 LogValue bridges three type representations:
@@ -19,11 +35,11 @@ LogValue bridges three type representations:
 3. NetworkTables types ("boolean", "int", "double", etc.) - NT4 protocol format
 
 A single LogValue instance tracks all three representations to enable cross-platform
-logging and replay with AdvantageScope and SmartDashboard.
+logging and replay with AdvantageScope and Elastic.
 """
 
 from dataclasses import dataclass
-from enum import auto, Enum
+from enum import Enum, auto
 from typing import Any
 
 #: Mapping from LoggableType enum values to WPILib WPILOG type strings.
@@ -31,7 +47,6 @@ from typing import Any
 #: Index order matches LoggableType enum values (Raw=1, Boolean=2, etc.).
 _WPILOG_TYPES = [
     "raw",
-    """...existing type mappings..."""
     "boolean",
     "int64",
     "float",
@@ -45,12 +60,11 @@ _WPILOG_TYPES = [
 ]
 
 #: Mapping from LoggableType enum values to NetworkTables (NT4) type strings.
-#: Used when publishing to NetworkTables (real-time dashboard streaming).
+#: Used when publishing to NetworkTables (real-time Elastic streaming).
 #: Differences from WPILOG: "int" instead of "int64", "float[]" instead of "float[]".
 #: Index order matches LoggableType enum values (Raw=1, Boolean=2, etc.).
 _NT4_TYPES = [
     "raw",
-    """...existing type mappings..."""
     "boolean",
     "int",
     "float",
@@ -79,7 +93,7 @@ class LogValue:
       that type is definitive for that entry.
     - Custom Types: Supports custom_type strings for specialized types (e.g., WPILib
       structs like "struct:Pose2d", domain-specific types like "geometry" or "motor_state").
-    - Units: Stores physical units (e.g., "meters", "RPM") for dashboard visualization.
+    - Units: Stores physical units (e.g., "meters", "RPM") for Elastic visualization.
     - Backend Agnostic: Methods exist to get type strings for both WPILOG and NT4,
       allowing the same LogValue to be published to different backends.
 
@@ -98,7 +112,7 @@ class LogValue:
         value (Any): The actual data to be logged. Type must match log_type.
         unit (Optional[str]): Optional unit string for physical quantities.
             Examples: "meters", "meters/second", "RPM", "degrees", "volts".
-            Used for dashboard display and automatic unit conversion.
+            Used for Elastic display and automatic unit conversion.
 
     Example:
         ```python
@@ -111,12 +125,12 @@ class LogValue:
         lv4 = LogValue(5.0, unit="meters")
 
         # Create with explicit type (advanced)
-        lv5 = LogValue.withType(LogValue.LoggableType.Double, 3.14,
+        lv5 = LogValue.with_type(LogValue.LoggableType.Double, 3.14,
                                  custom_type="struct:Pose2d", unit="radians")
 
         # Get backend-specific type strings
-        wpilog_type = lv1.getWPILOGType()  # "double"
-        nt4_type = lv1.getNT4Type()  # "double"
+        wpilog_type = lv1.get_wpilog_type()  # "double"
+        nt4_type = lv1.get_nt4_type()  # "double"
         ```
     """
 
@@ -167,7 +181,7 @@ class LogValue:
                 domain-specific types. If empty (default), the type string is derived
                 from the inferred log_type. Defaults to "".
             unit (str, optional): Physical unit string for the value. Examples:
-                "meters", "m/s", "RPM", "degrees", "volts". Used for dashboard
+                "meters", "m/s", "RPM", "degrees", "volts". Used for Elastic
                 visualization and automatic unit conversion in replay. Defaults to None.
 
         Raises:
@@ -198,7 +212,8 @@ class LogValue:
             lv_custom = LogValue(b"data", type_str="struct:Pose2d")
             ```
         """
-        self.value = value
+        # Copy lists so later in-place mutation by the caller cannot alter queued or cloned snapshots
+        self.value = list(value) if isinstance(value, list) else value
         self.custom_type = type_str
         self.unit = unit
 
@@ -236,8 +251,7 @@ class LogValue:
                 raise TypeError(f"Unsupported type for LogValue: {type(value)}")
 
     @staticmethod
-    def withType(log_type: LogValue.LoggableType,
-                 data: Any, type_str: str = "", unit: str | None = None) -> LogValue:
+    def with_type(log_type: LogValue.LoggableType, data: Any, type_str: str = "", unit: str | None = None) -> LogValue:
         """
         Create a LogValue with an explicitly specified type (advanced use).
 
@@ -246,7 +260,7 @@ class LogValue:
         desired type, or when working with raw serialized data.
 
         Typical Use Cases:
-        - Logging raw bytes with a struct type: withType(Raw, struct_bytes, "struct:Pose2d")
+        - Logging raw bytes with a struct type: with_type(Raw, struct_bytes, "struct:Pose2d")
         - Forcing a specific numeric type when inference might be ambiguous
         - Reconstructing a LogValue during log replay from stored type information
 
@@ -271,20 +285,20 @@ class LogValue:
             ```python
             # Log raw struct bytes with explicit struct type
             pose_bytes = b"\\x00\\x01\\x02..."  # Serialized Pose2d
-            lv = LogValue.withType(LogValue.LoggableType.Raw, pose_bytes,
+            lv = LogValue.with_type(LogValue.LoggableType.Raw, pose_bytes,
                                     type_str="struct:Pose2d")
 
             # Force Double type for a numeric value
-            lv = LogValue.withType(LogValue.LoggableType.Double, 42, unit="counts")
+            lv = LogValue.with_type(LogValue.LoggableType.Double, 42, unit="counts")
             ```
         """
         val = LogValue(1, type_str)
         val.log_type = log_type
-        val.value = data
+        val.value = list(data) if isinstance(data, list) else data
         val.unit = unit
         return val
 
-    def getWPILOGType(self) -> str:
+    def get_wpilog_type(self) -> str:
         """
         Get the WPILOG type string for this value.
 
@@ -307,9 +321,9 @@ class LogValue:
             str: The WPILOG type string for this value (e.g., "double", "int64[]",
                 "struct:Pose2d"). Always non-empty.
         """
-        return self.custom_type if self.custom_type else self.log_type.getWPILOGType()
+        return self.custom_type if self.custom_type else self.log_type.get_wpilog_type()
 
-    def getNT4Type(self) -> str:
+    def get_nt4_type(self) -> str:
         """
         Get the NetworkTables (NT4) type string for this value.
 
@@ -337,7 +351,7 @@ class LogValue:
             str: The NT4 type string for this value (e.g., "double", "int[]",
                 "struct:Pose2d"). Always non-empty.
         """
-        return self.custom_type if self.custom_type else self.log_type.getNT4Type()
+        return self.custom_type if self.custom_type else self.log_type.get_nt4_type()
 
     class LoggableType(Enum):
         """
@@ -345,7 +359,7 @@ class LogValue:
 
         This enum defines the complete set of types that can be logged by the pykit
         system. Each type has corresponding representations in WPILOG and NT4 formats
-        accessible via getWPILOGType() and getNT4Type().
+        accessible via get_wpilog_type() and get_nt4_type().
 
         Family Groups:
         - Scalar primitives: Raw, Boolean, Integer, Float, Double, String
@@ -401,7 +415,7 @@ class LogValue:
         StringArray = auto()
         """Array of Unicode text strings."""
 
-        def getWPILOGType(self) -> str:
+        def get_wpilog_type(self) -> str:
             """
             Get the WPILOG type string for this enum value.
 
@@ -415,12 +429,12 @@ class LogValue:
             """
             return _WPILOG_TYPES[self.value - 1]
 
-        def getNT4Type(self) -> str:
+        def get_nt4_type(self) -> str:
             """
             Get the NetworkTables (NT4) type string for this enum value.
 
             NT4 is the NetworkTables protocol used for real-time telemetry streaming
-            to SmartDashboard and other dashboards.
+            to Elastic and other Elastic.
 
             Returns:
                 str: The NT4 type string (e.g., "double", "int[]").
@@ -429,7 +443,7 @@ class LogValue:
             return _NT4_TYPES[self.value - 1]
 
         @staticmethod
-        def fromWPILOGType(type_str: str) -> LogValue.LoggableType:
+        def from_wpilog_type(type_str: str) -> LogValue.LoggableType:
             """
             Convert a WPILOG type string to the corresponding LoggableType.
 
@@ -454,11 +468,14 @@ class LogValue:
                 Unknown types default to Raw for robustness. This prevents crashes
                 when replaying logs with type strings from newer code versions.
             """
-            return LogValue.LoggableType(_WPILOG_TYPES.index(type_str) + 1) if type_str in _WPILOG_TYPES \
+            return (
+                LogValue.LoggableType(_WPILOG_TYPES.index(type_str) + 1)
+                if type_str in _WPILOG_TYPES
                 else LogValue.LoggableType.Raw
+            )
 
         @staticmethod
-        def fromNT4Type(type_str: str) -> LogValue.LoggableType:
+        def from_nt4_type(type_str: str) -> LogValue.LoggableType:
             """
             Convert a NetworkTables (NT4) type string to the corresponding LoggableType.
 
@@ -482,5 +499,8 @@ class LogValue:
                 Unknown types default to Raw for robustness. This prevents crashes
                 when streaming values with type strings from newer code versions.
             """
-            return LogValue.LoggableType(_NT4_TYPES.index(type_str) + 1) if type_str in _NT4_TYPES \
+            return (
+                LogValue.LoggableType(_NT4_TYPES.index(type_str) + 1)
+                if type_str in _NT4_TYPES
                 else LogValue.LoggableType.Raw
+            )
