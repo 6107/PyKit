@@ -200,8 +200,11 @@ class Logger:
     - LoggedRobot/FullCycleMS: Total time for entire cycle
 
     Thread Safety:
-    - Not thread-safe; all methods assume single-threaded access from robot main loop
-    - Console recorder uses internal locking only
+    - ``record_output`` is safe from any thread: off-thread values are queued and applied on the
+      robot (main) thread during ``periodic_after_user``. ``queue_console_line`` is also thread-safe.
+    - ``process_inputs`` is robot-thread only; off-thread calls warn and do nothing.
+    - Everything else (LogTable access, ``start``/``end``, receivers) must stay on the robot thread.
+    - The "main" thread is the one that calls ``start()``. Designed for GIL CPython.
 
     Class Attributes:
         replay_source (LogReplaySource | None): Source of replay data. None = normal mode.
@@ -259,6 +262,18 @@ class Logger:
     _console_queue: queue.SimpleQueue = queue.SimpleQueue()
     """Console lines captured on any thread, drained into the log table on the main thread each cycle."""
     """List of data receivers that process each LogTable entry."""
+
+    OFF_THREAD_QUEUE_MAX: int = 10_000
+    """Capacity of the off-thread output queue; further outputs are dropped and counted."""
+
+    _main_thread_id: int | None = None
+    """Ident of the thread that called ``start()``; ``None`` until the Logger starts."""
+
+    _output_queue: queue.Queue = queue.Queue(maxsize=OFF_THREAD_QUEUE_MAX)
+    """Outputs recorded from worker threads, applied to the log table on the main thread each cycle."""
+
+    off_thread_dropped: int = 0
+    """Outputs dropped because the off-thread queue was full (reset when the Logger starts)."""
 
     tunable_inputs: list[LoggedNetworkInput] = []
     """List of tunable inputs (choosers, etc.) updated periodically."""
@@ -327,6 +342,35 @@ class Logger:
             cls.record_output("Console", line)
 
     @classmethod
+    def _clear_output_queue(cls) -> None:
+        with contextlib.suppress(queue.Empty):
+            while True:
+                cls._output_queue.get_nowait()
+
+    @classmethod
+    def _on_main_thread(cls) -> bool:
+        return cls._main_thread_id is None or threading.get_ident() == cls._main_thread_id
+
+    @classmethod
+    def drain_output_queue(cls) -> None:
+        """
+        Apply outputs queued by worker threads to the output table (main thread only).
+
+        Outputs are applied in arrival order, so the last value recorded for a key in a cycle wins.
+        If any outputs were dropped because the queue was full, the running total is logged under
+        ``Logger/OffThreadOutputsDropped``.
+        """
+        while True:
+            try:
+                key, value, unit = cls._output_queue.get_nowait()
+            except queue.Empty:
+                break
+            with contextlib.suppress(AttributeError, RuntimeError, ValueError):
+                cls.output_table.put(key, value, unit=unit)
+        if cls.off_thread_dropped:
+            cls.record_output("Logger/OffThreadOutputsDropped", cls.off_thread_dropped)
+
+    @classmethod
     def record_output(cls, key: str, value: Any, unit: str | None = None):
         """
         Record an output value to the log table.
@@ -334,7 +378,12 @@ class Logger:
         This is the primary method subsystems and user code use to publish telemetry.
         Values are stored in the output_table and sent to receivers each cycle.
 
-        No-op in replay mode (outputs are replayed from log file, not recorded).
+        Safe to call from any thread. On the robot (main) thread the value is written directly; from
+        any other thread it is queued and applied on the main thread during ``periodic_after_user``,
+        so the LogTable is never touched off-thread. Queued values appear in the cycle in which they
+        are drained (not the cycle in which they were recorded) and are dropped, with a count logged to
+        ``Logger/OffThreadOutputsDropped``, if more than ``OFF_THREAD_QUEUE_MAX`` are pending.
+
         Exceptions during logging are silently caught to prevent logging errors from
         crashing robot code.
 
@@ -346,9 +395,16 @@ class Logger:
             unit (str, optional): Physical unit string (e.g., "m/s", "RPM", "degrees").
                 Used for Elastic visualization. Defaults to None.
         """
-        if cls.running:
+        if not cls.running:
+            return
+        if cls._on_main_thread():
             with contextlib.suppress(AttributeError, RuntimeError, ValueError):
                 cls.output_table.put(key, value, unit=unit)
+        else:
+            try:
+                cls._output_queue.put_nowait((key, value, unit))
+            except queue.Full:
+                cls.off_thread_dropped += 1
 
     @classmethod
     def record_metadata(cls, key: str, value: str):
@@ -386,6 +442,13 @@ class Logger:
             inputs: An input object with to_log(table, key) and from_log(table, key) methods
         """
         if cls.running:
+            if not cls._on_main_thread():
+                warnings.warn(
+                    f"Logger.process_inputs('{key}') ignored: inputs may only be processed on the robot thread",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                return
             replay = cls.is_replay()
             new, old = ("from_log", "fromLog") if replay else ("to_log", "toLog")
             hook = resolve_hook(inputs, new, old)
@@ -450,7 +513,9 @@ class Logger:
         if not cls.running:
             cls.running = True
             cls.cycle_count = 0
-
+            cls._main_thread_id = threading.get_ident()
+            cls.off_thread_dropped = 0
+            cls._clear_output_queue()
             if cls.is_replay():
                 rs = cls.replay_source
                 if rs is not None:
@@ -556,7 +621,8 @@ class Logger:
         running, cls.running = cls.running, False
         if running:
             print("Logger ended")
-
+            cls._clear_output_queue()
+            cls._main_thread_id = None
             # Restore console if we wrapped it
             if cls._console_wrapped:
                 try:
@@ -732,6 +798,7 @@ class Logger:
             # TODO: If we have 3rd party loggers (Rev/CTRE) save them here.  See akit for an example
 
             # Update automatic outputs from user code
+            cls.drain_output_queue()
             cls.drain_console()
             if cls.telemetry_backend is not None:
                 cls.telemetry_backend.drain_into(cls.output_table, cls.entry.get_sub_table("/"))

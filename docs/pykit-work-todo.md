@@ -121,7 +121,7 @@ package name, so the layout now matches.
 | `LoggedMechanismLigament2d` | ctor `(name, length, angle[, weight, color])`, get/set angle (double, `Rotation2d`, `Angle`), length, color, line weight, `logTo`, `getObject2dRange` | all present as snake_case; `set_angle` accepts degrees or `Rotation2d`; `update_entries`, `log_output` | ✅ except units-type overloads (`Distance`/`Angle`) — Python takes plain floats |
 | `LoggedMechanismObject2d` | abstract; `append`, `getName`, `generate3dMechanism(seed)`, abstract `getObject2dRange`/`getAngle`; implements `TelemetryLoggable` | non-abstract (no `ABC`), has `append`, `get_name`, `generate3d_mechanism(seed)`, `get_object2d_range`, `get_angle`, `update`/`update_entries`/`log_output`; **does not implement `TelemetryLoggable`** (only `LoggedMechanism2d` does) | ⚠️ |
 | `LoggedMechanismRoot2d` | **extends `LoggedMechanismObject2d`**; `setPosition` ×3 (incl. `Translation2d`), `getPosition`, `getX`, `getY`, `getObject2dRange`, `getAngle` | **does not subclass `Object2d`**; only `set_position(x, y)`; **no `get_position`/`get_x`/`get_y`, `get_object2d_range`, `get_angle`**; has `flush` | ❌ |
-| Thread safety | all public methods `synchronized` | explicitly documented "not thread-safe"; no locks | ⚠️ matters once `record_output` goes multi-thread (P1-2) |
+| Thread safety | all public methods `synchronized` | `record_output` is thread-safe via an off-thread queue drained on the robot thread (P1-2 done); `process_inputs` off-thread warns; everything else robot-thread-only | ✅ for outputs; ⚠️ AKit semantics differ (deferred to next drain, not immediate) |
 | Telemetry output | `logTo(TelemetryTable)` (new 2027 telemetry API) | `log_to` → `log_table_to_telemetry` bridge | ✅ equivalent via bridge |
 
 **Net:** the object model and method set match AKit for `Mechanism2d` and `Ligament2d`. Gaps to close:
@@ -283,13 +283,13 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P0-2 | ✅ **Done** — nanosecond-timestamp replay fix in `wpilogreader.py` + regression test | AKit `d5ecbafe` | P0 | Py | XS |
 | P0-3 | ✅ **Done** — `Logger.set_replay_source` rejects replay on a real robot or once running (RuntimeWarning); 4 tests | AKit `f588d2ef` | P0 | Py | XS |
 | P0-4 | ✅ **Done** — `mechanism/` move finished: docstring import, Sphinx (`pykit.mechanism.rst`), `__init__` re-exports, old-path module aliases, tests | internal | P0 | Py | XS |
-| P0-5 | **Commit & CI hygiene**: commit the work above (renames are staged, edits are not); replace the upstream-pointing `.github/workflows` with lib_6107-style `ci.yml` (pytest + coverage artifact + `--cov-fail-under` ratchet); refresh stale `AGENTS.md` (still shows `LoggedMechanism*.py` at the package root, says `Logger.recordOutput` is current, and promises camelCase aliases that don't exist — see P1-12) | internal | P0 | Py | S |
-| P1-10 | **Coverage uplift** (Appendix A): `wpilogwriter` 14%, `loggableds` 11%, `loggablesystemstats` 18%, `loggablepowerdistribution` 33%, `loggedrobot` 33%, `telemetry_bridge` 40%, `logtracer` 47%, `logtable` 48% → target ≥85% line / ≥75% branch overall (currently 72.8% / 59.2%) | internal | P1 | Py | L |
-| P1-11 | **`NT4Publisher` hygiene** (found while porting tests): `last_table`, `publishers`, `units` are *class-level* mutable attributes shared by all instances (`nt4Publisher.py:137,143,146`); a leftover debug `print(...get_properties())` runs on every unit update (~`:415`) | internal | P1 | Py | XS |
-| P1-12 | **Legacy API decision**: `_legacy.py` only aliases a subset of names; `Logger.recordOutput/recordMetadata/processInputs/getTimestamp/isReplay/setReplaySource/addDataReciever…` are *not* aliased even though AGENTS.md promises them, and `warn_deprecated` is a no-op. Either add the Logger aliases (+ tests) or formally end the camelCase deprecation and update AGENTS.md | internal | P1 | Py | S |
+| P0-5 | ✅ **Done** — **Commit & CI hygiene**: work committed; upstream `check.yml`/`package.yml` replaced by `ci.yml` (pytest + branch coverage + HTML artifact + `--cov-fail-under=65`, build job); `AGENTS.md` refreshed. Follow-ups: raise ratchet to 90; adapt `release.yml` (still Python 3.13/upstream); add ruff `code-quality.yml` after fixing the ~74 existing findings | internal | P0 | Py | S |
+| P1-10 | ✅ **Done** — **Coverage uplift** (Appendix A): 72.8% → 97.7% line, 59.2% → 93.5% branch; 697 tests | internal | P1 | Py | L |
+| P1-11 | ✅ **Done** — **`NT4Publisher` hygiene**: per-instance `last_table`/`publishers`/`units` now created in `__init__` (regression test added); debug `print` removed | internal | P1 | Py | XS |
+| P1-12 | ✅ **Done** — **Legacy API decision**: added `Logger` (14 names) and `LoggedRobot` (3 names) camelCase aliases with parametrized tests; AGENTS.md updated. `warn_deprecated` remains a deliberate no-op | internal | P1 | Py | S |
 | P1-9 | **Mechanism2d parity**: `Root2d` subclass of `Object2d` + `get_position/x/y`, `Translation2d` overload, `get_object2d_range`/`get_angle`; abstract `Object2d` implementing `TelemetryLoggable`; locking; golden-key test vs AKit | AKit `mechanism/*` | P1 | Py | S |
-| P1-1 | `LogFileUtil`-style `find_replay_log` / `AKIT_LOG_PATH` / suffix helper (+ expose sim-extension check) | AKit `2baccba8`, `ed3896e0` | P1 | Py | S |
-| P1-2 | Thread-safe `record_output` (off-thread → queue drained per cycle; `process_inputs` off-thread warns) | AKit `output-multithreading` | P1 | Py | S–M |
+| P1-1 | ✅ **Done** — `pykit.logfileutil`: `add_path_suffix`, `find_replay_log` (+ `_env_var` / `_advantage_scope` / `_user`), `AKIT_LOG_PATH`; tests `tests/test_logfileutil.py`. Not done: wiring `_sim` suffix into `WPILOGWriter` | AKit `2baccba8`, `ed3896e0` | P1 | Py | S |
+| P1-2 | ✅ **Done** — Thread-safe `record_output`: off-thread calls are queued (bounded, `Logger.OFF_THREAD_QUEUE_MAX`=10 000, overflow dropped and counted in `Logger/OffThreadOutputsDropped`) and applied on the robot thread in `periodic_after_user` (`Logger.drain_output_queue`); `process_inputs` off-thread warns and does nothing; "main" thread = the one that called `start()`. Tests: `tests/test_logger_threading.py` (12). Not covered (by design): other `Logger`/`LogTable` APIs remain robot-thread-only | AKit `output-multithreading` | P1 | Py | S–M |
 | P1-3 | WPILOGXZ **reader** (`lzma`); `.wpilogxz` extension handling in writer path logic | AKit #303 | P1 | Py | S |
 | P1-4 | Add AdvantageKit/pykit + WPILib versions to system stats; schema-version marker for `SystemStats`/`DriverStation` | AKit `dad7620d` | P1 | Py | XS–S |
 | P1-5 | Match-log renaming only with FMS; repeatable rename; uppercase `/U` USB prefix; `default_path_robot` alias | AKit `eac1f9b`, `8b7989a6`, `a53c23e6` | P1 | Py | S |
@@ -309,7 +309,7 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P3-3 | `LoggedOpModeRobot` analog (needs OpMode lifecycle in cpy6107) | AKit #283 | P3 (beta-dependent) | Both | L |
 | P3-4 | RLOG server | AKit `rlog` | P3 | Py | L |
 | P3-5 | `Logger.AdvancedHooks`/`disable_robot_base_check`, `set_console_source` | AKit | P3 | Py | S |
-| P3-6 | Protobuf/`Record` logging | AKit | P3 | Py | M |
+| P3-6 | ✅ **Partly done** — "Record" logging: `LogTable.put` logs dataclass instances field-by-field (`key/<field>`, nested, Enum → name). Protobuf logging still not implemented (low value) | AKit | P3 | Py | M |
 | — | ~~`register_urcl`~~ | removed upstream | **Dropped** | — | — |
 | — | ~~`add_data_reciever` typo, PEP 8 rename, `bus_id`/CAN port~~ | done | ✅ | — | — |
 
@@ -317,15 +317,15 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 
 | Bucket | Items | Estimate |
 |---|---|---|
-| P0 done | P0-1…4 | ✅ ~4–6 d delivered |
-| P0 remaining | P0-5 (commit, CI, AGENTS.md) | ~1 d |
-| P1 (AKit parity + quality, pure Python) | P1-1…12 (adds coverage uplift L, shim decision S, NT4 hygiene XS) | ~17–27 d |
+| P0 done | P0-1…5 | ✅ delivered |
+| P1 done | P1-1 (log file util), P1-2 (thread-safe outputs), P1-10 (coverage), P1-11 (NT4Publisher state/print), P1-12 (legacy aliases) | ✅ delivered |
+| P1 remaining (AKit parity, pure Python) | P1-3–9 | ~8–14 d |
 | P2 (threads, native alerts, radio/console/vendor) | P2-1…8 | ~16–28 d |
 | P3 (large / gated / optional) | P3-1…6 | ~25–45 d |
 
-Suggested order: **P0-5** → P1-11/12 (quick hygiene) → P1-2 (thread safety) → P1-1/3/5/6/9 → P1-10 coverage uplift in
-parallel with each feature (write tests first for `wpilogwriter`, `loggableds`, `loggedrobot`) → C-0 benchmark (GIL-aware)
-→ P2-2/P2-1 or C-2 per benchmark → remainder.
+Suggested order: P0-5 follow-ups (ratchet to 90, `release.yml`, ruff cleanup) → P1-1/3/5/6/9 →
+C-0 benchmark (GIL-aware) → P2-2/P2-1 or C-2 per benchmark → remainder. Every item lands with tests (≥ 90 % on touched
+modules; see Appendix A).
 
 ---
 
@@ -349,18 +349,19 @@ parallel with each feature (write tests first for `wpilogwriter`, `loggableds`, 
 
 ## Appendix A — Code and branch coverage tracker
 
-**Baseline: 2026-12-04, 470 tests, Windows host, Python 3.14.4, `pytest-cov` with branch measurement.**
+**Current: 2026-12-04 (after P1-10), 697 tests, Windows host, Python 3.14.4, `pytest-cov` with branch measurement.**
 Command: `uv run python -m pytest --cov=pykit --cov-branch --cov-report=html:htmlcov --cov-report=term`
 (HTML report: `htmlcov/index.html`, git-ignored; open it in a browser for per-line/per-branch drill-down).
 
 | Metric | Covered / total | % |
 |---|---|---|
-| Lines | 1,376 / 1,890 | **72.8** |
-| Branches | 346 / 584 | **59.2** |
-| Combined (coverage.py "total") | | **69.6** |
+| Lines | 1,847 / 1,891 | **97.7** |
+| Branches | 544 / 582 | **93.5** |
+| Combined (coverage.py "total") | | **96.7** |
 
-Targets (ratchet in CI under P0-5/P1-10): **≥ 80 % combined now → ≥ 85 % line / ≥ 75 % branch** after P1-10. New code
-from backlog items must land with ≥ 90 % line and branch coverage of the touched module.
+Targets: CI ratchet is `--cov-fail-under=65` in `ci.yml`; **raise to 90**. New code from backlog items must land with
+≥ 90 % line and branch coverage of the touched module. Note: 100 % here is *executed* coverage using fakes/mocks for
+HAL, DriverStation, NT and `LoggedRobot`'s native base; it does not prove wire-format parity with AdvantageKit.
 
 | Module | Stmts | Miss | Line % | Branches | Br. missed | Branch % | Combined % |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -370,17 +371,17 @@ from backlog items must land with ≥ 90 % line and branch coverage of the touch
 | `_legacy.py` | 22 | 0 | 100 | 2 | 0 | 100 | 100 |
 | `alertlogger.py` | 42 | 0 | 100 | 12 | 0 | 100 | 100 |
 | `autolog.py` | 135 | 12 | 91 | 66 | 14 | 79 | 87 |
-| `inputs/loggableds.py` | 79 | 69 | 13 | 12 | 12 | 0 | **11** |
-| `inputs/loggablepowerdistribution.py` | 32 | 20 | 38 | 4 | 4 | 0 | **33** |
-| `inputs/loggablesystemstats.py` | 45 | 35 | 22 | 12 | 12 | 0 | **18** |
+| `inputs/loggableds.py` | 79 | 0 | 100 | 12 | 0 | 100 | 100 |
+| `inputs/loggablepowerdistribution.py` | 32 | 0 | 100 | 4 | 0 | 100 | 100 |
+| `inputs/loggablesystemstats.py` | 45 | 0 | 100 | 12 | 0 | 100 | 100 |
 | `logdatareceiver.py` | 7 | 0 | 100 | 0 | 0 | – | 100 |
 | `logdatareciever.py` (legacy shim) | 5 | 0 | 100 | 0 | 0 | – | 100 |
-| `loggedrobot.py` | 74 | 48 | 35 | 4 | 4 | 0 | **33** |
+| `loggedrobot.py` | 74 | 0 | 100 | 4 | 0 | 100 | 100 |
 | `logger.py` | 270 | 8 | 97 | 82 | 6 | 93 | 96 |
-| `logreplaysource.py` | 9 | 2 | 78 | 0 | 0 | – | 78 |
-| `logtable.py` | 134 | 61 | 54 | 50 | 34 | 32 | **48** |
-| `logtracer.py` | 45 | 20 | 56 | 8 | 8 | 0 | **47** |
-| `logvalue.py` | 85 | 14 | 84 | 22 | 8 | 64 | 79 |
+| `logreplaysource.py` | 9 | 0 | 100 | 0 | 0 | – | 100 |
+| `logtable.py` | 134 | 0 | 100 | 50 | 0 | 100 | 100 |
+| `logtracer.py` | 45 | 0 | 100 | 8 | 0 | 100 | 100 |
+| `logvalue.py` | 85 | 0 | 100 | 22 | 0 | 100 | 100 |
 | `mechanism/LoggedMechanism2d.py` | 80 | 4 | 95 | 26 | 1 | 96 | 95 |
 | `mechanism/LoggedMechanismLigament2d.py` | 93 | 5 | 95 | 32 | 5 | 84 | 92 |
 | `mechanism/LoggedMechanismObject2d.py` | 49 | 0 | 100 | 12 | 0 | 100 | 100 |
@@ -392,17 +393,19 @@ from backlog items must land with ≥ 90 % line and branch coverage of the touch
 | `networktables/loggednetworknumber.py` | 9 | 0 | 100 | 0 | 0 | – | 100 |
 | `networktables/loggednetworkstring.py` | 7 | 0 | 100 | 0 | 0 | – | 100 |
 | `networktables/loggednetworkvalue.py` | 38 | 0 | 100 | 2 | 0 | 100 | 100 |
-| `networktables/nt4Publisher.py` | 63 | 5 | 92 | 34 | 6 | 82 | 89 |
-| `telemetry_bridge.py` | 81 | 46 | 43 | 16 | 12 | 25 | **40** |
+| `networktables/nt4Publisher.py` | 64 | 5 | 92 | 32 | 6 | 81 | 89 |
+| `telemetry_bridge.py` | 81 | 0 | 100 | 16 | 0 | 100 | 100 |
 | `wpilog/wpilogconstants.py` | 3 | 0 | 100 | 0 | 0 | – | 100 |
-| `wpilog/wpilogreader.py` | 91 | 17 | 81 | 50 | 22 | 56 | 72 |
-| `wpilog/wpilogwriter.py` | 176 | 141 | 20 | 88 | 87 | 1 | **14** |
-| **Total** | **1,890** | **514** | **72.8** | **584** | **238** | **59.2** | **69.6** |
+| `wpilog/wpilogreader.py` | 91 | 1 | 99 | 50 | 1 | 98 | 99 |
+| `wpilog/wpilogwriter.py` | 176 | 2 | 99 | 88 | 2 | 98 | 98 |
+| **Total** | **1,891** | **44** | **97.7** | **582** | **38** | **93.5** | **96.7** |
 
-**Priority gaps (feeds P1-10):** `wpilogwriter` (141 missed lines, 87 missed branches — largest single gap; rotation,
-match renaming, ds-attach logic, background writer), `loggableds`, `loggablesystemstats`, `loggablepowerdistribution`
-(HAL-facing: use the RobotPy sim HAL or fakes), `loggedrobot` (needs the cpy6107 loop mocked), `logtable` (branches 32 %),
-`telemetry_bridge`, `logtracer`. Note: Windows-only run; Linux-gated cpy6107 paths may report differently in CI.
+**Remaining gaps:** `autolog` (14 missed branches), `logger` (8 lines / 6 branches), `_compat` (6 lines),
+`nt4Publisher` (6 branches), `LoggedMechanismLigament2d`/`LoggedMechanism2d`, `loggeddashboardchooser`. Not measured:
+Linux/real-robot-only paths and the actual cpy6107 native loop (`LoggedRobot` tests fake the base class).
+Test caveat: constructing many native `LoggedRobot` objects in one process hung the suite, so `tests/test_loggedrobot.py`
+shares a single instance; pytest also prints nanobind "leaked function" noise at interpreter exit (harmless, from
+the native modules).
 
 **History**
 
@@ -410,6 +413,9 @@ match renaming, ds-attach logic, background writer), `loggableds`, `loggablesyst
 |---|---:|---:|---:|---:|---|
 | 2026-12-04 (before) | 152 passed / 361 failing or erroring | n/a | n/a | n/a | not measurable: suite red |
 | 2026-12-04 (after P0) | 470 passed | 72.8 | 59.2 | 69.6 | first green baseline |
+| 2026-12-04 (after P1-10) | 697 passed | 97.7 | 93.5 | 96.7 | coverage uplift on writer, inputs, loggedrobot, logtable, tracer, bridge |
+| 2026-12-04 (after P1-2) | 709 passed | 97.7 | ~94 | ~97 | `logger.py` now 312 stmts / 8 missed (all pre-existing lines); new threading code fully covered |
+| 2026-12-04 (after P1-1, P3-6) | 723 passed | 97.8 | ~94 | ~97 | new `logfileutil.py` and `logtable.py` 100% |
 
 ---
 

@@ -38,6 +38,8 @@ logical organization of telemetry without explicit path management by subsystems
 """
 
 import copy
+import dataclasses
+import enum
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -263,6 +265,8 @@ class LogTable:  # pylint: disable=too-many-public-methods
         - Lists of primitives: list[int], list[float], list[bool], list[str]
         - WPILib structs with WPIStruct attribute (auto-serialized)
         - Arrays of WPILib structs (auto-serialized and packaged)
+        - Dataclass instances (AdvantageKit "Record" equivalent): logged field-by-field under
+          ``key/<field>``, recursing into nested dataclasses; Enum fields log their name
 
         Type Consistency:
         The key's type is locked on first write. Subsequent writes with that key
@@ -284,6 +288,14 @@ class LogTable:  # pylint: disable=too-many-public-methods
             to handle corrupt or None values gracefully).
         """
         try:
+            if dataclasses.is_dataclass(value) and not isinstance(value, type):
+                # AdvantageKit "Record" equivalent: each field becomes a sub-key
+                for field_ in dataclasses.fields(value):
+                    field_value = getattr(value, field_.name)
+                    if isinstance(field_value, enum.Enum):
+                        field_value = field_value.name
+                    self.put(f"{key}/{field_.name}", field_value, type_str, unit)
+                return
             if hasattr(value, "WPIStruct"):
                 # Handle WPILib struct types - serialize and add schema
                 self.add_struct_schema(value, set())

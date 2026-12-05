@@ -29,6 +29,9 @@ _LOGGER_STATE = [
     "_orig_stderr",
     "_console_recorder_stdout",
     "_console_recorder_stderr",
+    "_main_thread_id",
+    "_output_queue",
+    "off_thread_dropped",
 ]
 
 
@@ -56,6 +59,9 @@ def _reset_logger_state():
     Logger._console_recorder_stdout = None
     Logger._console_recorder_stderr = None
     Logger.check_console = False
+    Logger._main_thread_id = None
+    Logger._output_queue = queue.Queue(maxsize=Logger.OFF_THREAD_QUEUE_MAX)
+    Logger.off_thread_dropped = 0
     try:
         yield
     finally:
