@@ -85,6 +85,10 @@ module-name = "pykit"
 module = ["untyped_package.*"]
 follow_untyped_imports = true
 
+[tool.ruff.lint.per-file-ignores]
+# Test idioms: objects built for side effects, pytest fixture re-imports, explicit `== True` on mocks
+"tests/**" = ["F841", "F811", "E712", "SIM117", "B011"]
+
 [tool.ruff.lint]
 select = [
     "E", # pycodestyle errors

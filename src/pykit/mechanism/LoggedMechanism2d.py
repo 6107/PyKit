@@ -57,8 +57,8 @@ from wpimath import Pose3d
 from wpimath.units import meters
 from wpiutil import Color, Color8Bit
 
-from pykit.mechanism.LoggedMechanismRoot2d import LoggedMechanismRoot2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanismRoot2d import LoggedMechanismRoot2d
 from pykit.telemetry_bridge import log_table_to_telemetry
 
 

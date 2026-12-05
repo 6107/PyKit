@@ -44,6 +44,7 @@ from ntcore import NetworkTableInstance
 from wpilib import RobotController
 
 from pykit.logtable import LogTable
+from pykit.version import pykit_version, wpilib_version
 
 
 class LoggedSystemStats:
@@ -245,6 +246,8 @@ class LoggedSystemStats:
             # This is a legacy artifact from C++ HAL bindings
             print("TODO: Some stuff no longer supported in 2027")
             table.put("SerialNumber", RobotController.get_serial_number())
+            table.put("Versions/PyKit", pykit_version())
+            table.put("Versions/WPILib", wpilib_version())
             table.put("Comments", RobotController.get_comments())
             table.put("TeamNumber", RobotController.get_team_number())
 

@@ -2,9 +2,9 @@ import pytest
 from ntcore import NetworkTableInstance
 from wpimath import Rotation3d
 
+from pykit.logtable import LogTable
 from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.mechanism.LoggedMechanismRoot2d import LoggedMechanismRoot2d
-from pykit.logtable import LogTable
 
 
 class FakeMechanismObject2d(LoggedMechanismObject2d):
@@ -200,3 +200,63 @@ def test_root_append_after_close_allows_reusing_previous_child_name():
     root.close()
 
     root.append(FakeMechanismObject2d("Arm"))
+
+
+def test_root_is_an_object2d_with_zero_range_and_angle():
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    assert isinstance(root, LoggedMechanismObject2d)
+    assert root.get_object2d_range() == 0.0
+    assert root.get_angle() == 0.0
+
+
+def test_root_position_getters_and_translation2d_overload():
+    from wpimath import Translation2d
+
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    assert root.get_position() == [1.0, 2.0]
+    root.set_position(Translation2d(3.0, 4.0))
+    assert (root.get_x(), root.get_y()) == (3.0, 4.0)
+    root.get_position()[0] = 99.0
+    assert root.get_x() == 3.0
+
+
+def test_root_set_position_requires_y_without_translation():
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    with pytest.raises(TypeError):
+        root.set_position(1.0)
+
+
+def test_root_log_output_matches_akit_position_key_and_keeps_xy():
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    root.append(FakeMechanismObject2d("Arm"))
+    table = LogTable(0)
+    root.log_output(table)
+    assert table.get_double_array("position", []) == [1.0, 2.0]
+    assert table.get_double("x", -1) == 1.0
+    assert table.get_double("y", -1) == 2.0
+
+
+def test_root_log_to_emits_position_and_children():
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    child = root.append(FakeMechanismObject2d("Arm"))
+
+    class Rec:
+        def __init__(self):
+            self.calls = []
+
+        def log(self, name, obj):
+            self.calls.append((name, obj))
+
+    rec = Rec()
+    root.log_to(rec)
+    assert rec.calls == [("position", [1.0, 2.0]), ("Arm", child)]
+
+
+def test_root_generate3d_with_explicit_seed():
+    from wpimath import Pose3d
+
+    root = LoggedMechanismRoot2d("Base", 1.0, 2.0)
+    root.append(FakeMechanismObject2d("Arm"))
+    poses = root.generate3d_mechanism(Pose3d(5.0, 0.0, 6.0, Rotation3d()))
+    assert poses[0].x == 5.0
+    assert poses[0].z == 6.0

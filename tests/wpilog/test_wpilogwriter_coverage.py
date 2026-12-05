@@ -3,7 +3,7 @@
 import datetime
 import logging
 import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -296,6 +296,7 @@ def test_rename_sim_with_match_and_event(sim, tmp_path, monkeypatch):
         1,
         **{},
     )
+    t.put("DriverStation/FMSAttached", True)
     t.put("DriverStation/MatchType", 2)
     t.put("DriverStation/MatchNumber", 42)
     t.put("DriverStation/EventName", "My Event")
@@ -318,6 +319,7 @@ def test_match_prefixes(sim, tmp_path, mtype, prefix):
     w = WPILOGWriter(path=str(tmp_path))
     w.start()
     t = LogTable(1)
+    t.put("DriverStation/FMSAttached", True)
     t.put("DriverStation/MatchType", mtype)
     t.put("DriverStation/MatchNumber", 7)
     w.put_table(t)
@@ -331,6 +333,7 @@ def test_rename_foreground_renames_file(sim, tmp_path, monkeypatch):
     old.write_text("x")
     fixed_clock(monkeypatch, [1e9])
     t = LogTable(1)
+    t.put("DriverStation/FMSAttached", True)
     t.put("DriverStation/EventName", "Evt")
     w.put_table(t)
     assert not old.exists()
@@ -355,7 +358,7 @@ def test_real_robot_ds_attach_logic(real, tmp_path, monkeypatch):
     def attached(ts):
         t = LogTable(ts)
         t.put("DriverStation/DSAttached", True)
-        t.put("SystemStats/SystemTimeValid", True)
+        t.put("SystemStats/EpochTimeValid", True)
         return t
 
     # First attach records time; log_date stays unset; name uses random id

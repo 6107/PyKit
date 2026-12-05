@@ -1,9 +1,9 @@
 """Unit tests for wpilogreader module."""
 
 from unittest.mock import MagicMock, patch
-from pykit.wpilog.wpilogreader import WPILOGReader, safeNext
-from pykit.logtable import LogTable
 
+from pykit.logtable import LogTable
+from pykit.wpilog.wpilogreader import WPILOGReader, safeNext
 
 # ============================================================================
 # Tests for safeNext utility function

@@ -3,7 +3,6 @@ from pykit.mechanism import (
     LoggedMechanism2d,
     LoggedMechanismLigament2d,
     LoggedMechanismObject2d,
-    LoggedMechanismRoot2d,
 )
 
 NAMES = [

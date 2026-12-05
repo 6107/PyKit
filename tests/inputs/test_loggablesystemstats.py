@@ -60,6 +60,8 @@ def test_first_pass_logs_static_info_health_and_nt(controller, nt):
     assert table.get("CommsDisabledCount", None) == 2
     assert table.get("CPU/Temperature", None) == 40.0
     assert table.get("3v3FaultCount", None) == 0
+    assert table.get("Versions/PyKit", None)
+    assert table.get("Versions/WPILib", None)
     nt.get_connections.assert_called_once()
     assert LoggedSystemStats.save_pass == 1
 

@@ -15,14 +15,18 @@
 #    Jemison High School - Huntsville Alabama                              #
 # ------------------------------------------------------------------------ #
 
+import threading
+from abc import abstractmethod
+
 from ntcore import NetworkTable
+from telemetry import TelemetryLoggable
 from wpimath import Pose3d, Rotation3d, Transform3d
 from wpimath.units import degrees, degrees_to_radians
 
 from pykit.logtable import LogTable
 
 
-class LoggedMechanismObject2d:
+class LoggedMechanismObject2d(TelemetryLoggable):
     """Base class for 2D mechanism objects in the logged mechanism visualization system.
 
     Represents a node in a hierarchical mechanism tree structure. Each node can contain
@@ -55,6 +59,13 @@ class LoggedMechanismObject2d:
         self._name = name
         self._table = None
         self._objects: dict[str, LoggedMechanismObject2d] = {}
+        self._lock = threading.RLock()
+
+    def log_to(self, table) -> None:
+        """Log children through the 2027 ``telemetry`` API (``TelemetryLoggable``)."""
+        with self._lock:
+            for name, obj in self._objects.items():
+                table.log(name, obj)
 
     def close(self) -> None:
         """Recursively close this object and all child objects.
@@ -87,10 +98,11 @@ class LoggedMechanismObject2d:
             ValueError: If obj._name is already used by another child object.
         """
         name = obj._name
-        if name in self._objects:
-            raise ValueError(f"Mechanism object names must be unique: {name}")
+        with self._lock:
+            if name in self._objects:
+                raise ValueError(f"Mechanism object names must be unique: {name}")
 
-        self._objects[name] = obj
+            self._objects[name] = obj
 
         if self._table is not None:
             obj.update(self._table.get_sub_table(name))
@@ -148,7 +160,9 @@ class LoggedMechanismObject2d:
             table (LogTable): The LogTable to write mechanism state to. Child
                 objects will log to subtables using their names.
         """
-        for obj in self._objects.values():
+        with self._lock:
+            children = list(self._objects.values())
+        for obj in children:
             obj.log_output(table.get_sub_table(obj.get_name()))
 
     def generate3d_mechanism(self, seed: Pose3d) -> list[Pose3d]:
@@ -194,6 +208,7 @@ class LoggedMechanismObject2d:
 
         return poses
 
+    @abstractmethod
     def get_object2d_range(self) -> float:
         """Get the distance/size metric for this 2D object.
 
@@ -210,6 +225,7 @@ class LoggedMechanismObject2d:
         """
         raise NotImplementedError("getObject2dRange: Implement in a subclass")
 
+    @abstractmethod
     def get_angle(self) -> degrees:
         """Get the current angle of this 2D object.
 

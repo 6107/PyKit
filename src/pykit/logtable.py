@@ -41,11 +41,13 @@ import copy
 import dataclasses
 import enum
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 from wpiutil import wpistruct
 
 from pykit.logvalue import LogValue
+
+_E = TypeVar("_E", bound=enum.Enum)
 
 
 @dataclass(slots=True, eq=False, repr=False)
@@ -265,6 +267,8 @@ class LogTable:  # pylint: disable=too-many-public-methods
         - Lists of primitives: list[int], list[float], list[bool], list[str]
         - WPILib structs with WPIStruct attribute (auto-serialized)
         - Arrays of WPILib structs (auto-serialized and packaged)
+        - Enums and enum lists: logged by name (string / string array); read back with get_enum / get_enum_array
+        - 2D lists: logged as ``key/length`` plus one array per row at ``key/<i>``; read with get_2d_array
         - Dataclass instances (AdvantageKit "Record" equivalent): logged field-by-field under
           ``key/<field>``, recursing into nested dataclasses; Enum fields log their name
 
@@ -291,11 +295,20 @@ class LogTable:  # pylint: disable=too-many-public-methods
             if dataclasses.is_dataclass(value) and not isinstance(value, type):
                 # AdvantageKit "Record" equivalent: each field becomes a sub-key
                 for field_ in dataclasses.fields(value):
-                    field_value = getattr(value, field_.name)
-                    if isinstance(field_value, enum.Enum):
-                        field_value = field_value.name
-                    self.put(f"{key}/{field_.name}", field_value, type_str, unit)
+                    self.put(f"{key}/{field_.name}", getattr(value, field_.name), type_str, unit)
                 return
+            if isinstance(value, enum.Enum):
+                # Enums are logged by name (AdvantageKit behavior)
+                value = value.name
+            elif isinstance(value, (list, tuple)) and len(value) > 0:
+                if isinstance(value[0], (list, tuple)):
+                    # 2D arrays are stored as key/length plus one array per row at key/<i>
+                    self.put(f"{key}/length", len(value))
+                    for index, row in enumerate(value):
+                        self.put(f"{key}/{index}", list(row), type_str, unit)
+                    return
+                if all(isinstance(item, enum.Enum) for item in value):
+                    value = [item.name for item in value]
             if hasattr(value, "WPIStruct"):
                 # Handle WPILib struct types - serialize and add schema
                 self.add_struct_schema(value, set())
@@ -577,6 +590,35 @@ class LogTable:  # pylint: disable=too-many-public-methods
         ) is not None and log_value.log_type == LogValue.LoggableType.StringArray:
             return cast(list[str], log_value.value)
         return default
+
+    def get_enum(self, key: str, default: _E) -> _E:
+        """Read an enum logged by name; returns ``default`` if missing, not a string, or not a member name."""
+        name = self.get_string(key, "")
+        try:
+            return type(default)[name]
+        except KeyError:
+            return default
+
+    def get_enum_array(self, key: str, default: list[_E]) -> list[_E]:
+        """Read an enum array logged by name; ``default`` (whose first item gives the type) if missing/invalid."""
+        names = self.get_string_array(key, [])
+        if not names or not default:
+            return default
+        enum_type = type(default[0])
+        try:
+            return [enum_type[name] for name in names]
+        except KeyError:
+            return default
+
+    def get_2d_array(self, key: str, default: list[list[Any]] | None = None) -> list[list[Any]] | None:
+        """
+        Read a 2D array written by ``put`` (``key/length`` plus ``key/<i>`` rows).
+
+        Rows are returned as stored (e.g. lists of floats or strings); a missing row is an empty list.
+        """
+        if (self.prefix + key + "/length") not in self.data:
+            return default
+        return [self.get(f"{key}/{index}", []) for index in range(self.get_integer(key + "/length", 0))]
 
     def get_all(self, subtable_only: bool = False) -> dict[str, LogValue]:
         """

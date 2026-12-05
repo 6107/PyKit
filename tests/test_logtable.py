@@ -1,5 +1,5 @@
-from pykit.logvalue import LogValue
 from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
 
 
 def logtable_initializes_with_default_prefix():

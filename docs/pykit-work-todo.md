@@ -283,19 +283,19 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P0-2 | ✅ **Done** — nanosecond-timestamp replay fix in `wpilogreader.py` + regression test | AKit `d5ecbafe` | P0 | Py | XS |
 | P0-3 | ✅ **Done** — `Logger.set_replay_source` rejects replay on a real robot or once running (RuntimeWarning); 4 tests | AKit `f588d2ef` | P0 | Py | XS |
 | P0-4 | ✅ **Done** — `mechanism/` move finished: docstring import, Sphinx (`pykit.mechanism.rst`), `__init__` re-exports, old-path module aliases, tests | internal | P0 | Py | XS |
-| P0-5 | ✅ **Done** — **Commit & CI hygiene**: work committed; upstream `check.yml`/`package.yml` replaced by `ci.yml` (pytest + branch coverage + HTML artifact + `--cov-fail-under=65`, build job); `AGENTS.md` refreshed. Follow-ups: raise ratchet to 90; adapt `release.yml` (still Python 3.13/upstream); add ruff `code-quality.yml` after fixing the ~74 existing findings | internal | P0 | Py | S |
+| P0-5 | ✅ **Done** — **Commit & CI hygiene**: work committed; upstream `check.yml`/`package.yml` replaced by `ci.yml` (pytest + branch coverage + HTML artifact + `--cov-fail-under=65`, build job); `AGENTS.md` refreshed. Follow-ups: raise ratchet to 90; adapt `release.yml` (still Python 3.13/upstream); add ruff `code-quality.yml` (existing findings now fixed: `ruff check src tests` is clean; test-idiom rules ignored via `per-file-ignores`) | internal | P0 | Py | S |
 | P1-10 | ✅ **Done** — **Coverage uplift** (Appendix A): 72.8% → 97.7% line, 59.2% → 93.5% branch; 697 tests | internal | P1 | Py | L |
 | P1-11 | ✅ **Done** — **`NT4Publisher` hygiene**: per-instance `last_table`/`publishers`/`units` now created in `__init__` (regression test added); debug `print` removed | internal | P1 | Py | XS |
 | P1-12 | ✅ **Done** — **Legacy API decision**: added `Logger` (14 names) and `LoggedRobot` (3 names) camelCase aliases with parametrized tests; AGENTS.md updated. `warn_deprecated` remains a deliberate no-op | internal | P1 | Py | S |
-| P1-9 | **Mechanism2d parity**: `Root2d` subclass of `Object2d` + `get_position/x/y`, `Translation2d` overload, `get_object2d_range`/`get_angle`; abstract `Object2d` implementing `TelemetryLoggable`; locking; golden-key test vs AKit | AKit `mechanism/*` | P1 | Py | S |
+| P1-9 | ✅ **Done** — **Mechanism2d parity**: `Root2d` now subclasses `Object2d` (inherits `append`/`update`/`close`/`generate3d_mechanism`), adds `get_position`/`get_x`/`get_y`, `set_position(Translation2d)`, `get_object2d_range`/`get_angle` (0), optional-seed `generate3d_mechanism`; `Object2d` is abstract (`get_object2d_range`/`get_angle`) and a `TelemetryLoggable` (`log_to`); `RLock` on `Object2d`/`Root2d`. **Wire-key fix:** AKit logs root `position` as `double[2]`; pykit now logs `position` and keeps `x`/`y` for older readers. Not done: locking in `Ligament2d` setters; `Distance`/`Angle` unit overloads | AKit `mechanism/*` | P1 | Py | S |
 | P1-1 | ✅ **Done** — `pykit.logfileutil`: `add_path_suffix`, `find_replay_log` (+ `_env_var` / `_advantage_scope` / `_user`), `AKIT_LOG_PATH`; tests `tests/test_logfileutil.py`. Not done: wiring `_sim` suffix into `WPILOGWriter` | AKit `2baccba8`, `ed3896e0` | P1 | Py | S |
 | P1-2 | ✅ **Done** — Thread-safe `record_output`: off-thread calls are queued (bounded, `Logger.OFF_THREAD_QUEUE_MAX`=10 000, overflow dropped and counted in `Logger/OffThreadOutputsDropped`) and applied on the robot thread in `periodic_after_user` (`Logger.drain_output_queue`); `process_inputs` off-thread warns and does nothing; "main" thread = the one that called `start()`. Tests: `tests/test_logger_threading.py` (12). Not covered (by design): other `Logger`/`LogTable` APIs remain robot-thread-only | AKit `output-multithreading` | P1 | Py | S–M |
-| P1-3 | WPILOGXZ **reader** (`lzma`); `.wpilogxz` extension handling in writer path logic | AKit #303 | P1 | Py | S |
-| P1-4 | Add AdvantageKit/pykit + WPILib versions to system stats; schema-version marker for `SystemStats`/`DriverStation` | AKit `dad7620d` | P1 | Py | XS–S |
-| P1-5 | Match-log renaming only with FMS; repeatable rename; uppercase `/U` USB prefix; `default_path_robot` alias | AKit `eac1f9b`, `8b7989a6`, `a53c23e6` | P1 | Py | S |
-| P1-6 | `mutable` NT property on publish | AKit `7e18b9b8` | P1 | Py | XS |
-| P1-7 | 2D arrays + native `Enum` (+`Enum[]`) in `LogValue`/`LogTable` | AKit `v26.0.2` | P1 | Py | M |
-| P1-8 | Built-in alerts (Logger/console/WPILOG fault alerts) and `get_console_fault()` / `get_receiver_queue_fault()` | AKit `00ce6d00` | P1 | Py | S–M |
+| P1-3 | ✅ **Partly done** — `WPILOGReader` reads `.wpilogxz` (`lzma`, in-memory); tests `test_wpilogreader_xz.py`. Writer side remains P3-2 | AKit #303 | P1 | Py | S |
+| P1-4 | ✅ **Partly done** — `pykit.version`; `Versions/PyKit` and `Versions/WPILib` logged by `LoggedSystemStats`. Schema-version marker **dropped** (AKit has no such marker in source). Not done: moving OS keys under `Versions/` | AKit `dad7620d` | P1 | Py | XS–S |
+| P1-5 | ✅ **Mostly done** — match rename only when `FMSAttached`, repeatable, event text, fixed time-valid key (`SystemStats/EpochTimeValid`); `wpilog/usbdriveutil.py` (`/U`–`/Z` prefix normalize, real robot only). Not done: `default_path_robot` alias | AKit `eac1f9b`, `8b7989a6`, `a53c23e6` | P1 | Py | S |
+| P1-6 | ✅ **Done** — new NT topics and the timestamp topic get `mutable=false` (via `set_property`, not `generic_publish_ex`) | AKit `7e18b9b8` | P1 | Py | XS |
+| P1-7 | ✅ **Done** — `LogTable.put`: Enum → name, Enum list → string array, 2D lists → `key/length` + `key/<i>`; getters `get_enum`, `get_enum_array`, `get_2d_array`. **Behavior change:** `IntEnum`/str-enums are now logged by name instead of value | AKit `v26.0.2` | P1 | Py | M |
+| P1-8 | ✅ **Done** — `_faultalert.FaultAlert` (`wpiutil.Alert`); `Logger.get_console_fault()` / `get_output_queue_fault()` (AKit's receiver-queue fault mapped to the output queue, as pykit has no receiver queue) with alerts; `WPILOGWriter.get_failed_fault()` + alert. Tests `test_logger_faults.py` | AKit `00ce6d00` | P1 | Py | S–M |
 | P2-1 | Receiver queue + receiver thread (Python): bounded queue, warning/fault alerts, `Logger/DataReceivers/QueuedCycles` + per-receiver MS, replay-blocks, drain/join in `end()`. **Under the GIL this only decouples blocking I/O (NT publish, file writes); it does not parallelise serialization** — build only after C-0 shows inline receivers hurt loop time, and prefer C-2 if CPU-bound | AKit `93ef5c6f`, `d100dc49` | P2 (gated on C-0 benchmark) | Py | M–L |
 | P2-2 | WPILib built-in alert capture via cpy6107 `get_alerts()` (C-1) + `/RealOutputs/Alerts` merge | AKit `8158f1f0` | P2 | **C++ + Py** | M (+S pykit glue) |
 | P2-3 | Lazy `record_output` (supplier) and `run_every_n` | AKit `v26.0.2` | P2 | Py | S |
@@ -318,13 +318,12 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | Bucket | Items | Estimate |
 |---|---|---|
 | P0 done | P0-1…5 | ✅ delivered |
-| P1 done | P1-1 (log file util), P1-2 (thread-safe outputs), P1-10 (coverage), P1-11 (NT4Publisher state/print), P1-12 (legacy aliases) | ✅ delivered |
-| P1 remaining (AKit parity, pure Python) | P1-3–9 | ~8–14 d |
+| P1 done | P1-1…P1-12 (P1-3/4/5 with small leftovers noted in the rows) | ✅ delivered |
+| P1 leftovers | ✅ closed: `default_path_robot` (legacy `default_path_rio` honoured), `_sim` suffix wired in templates via `add_path_suffix` (an AKit template idiom), `Ligament2d` locking; schema marker dropped (not in AKit). Remaining: writer-side xz (P3-2) | ✅ delivered |
 | P2 (threads, native alerts, radio/console/vendor) | P2-1…8 | ~16–28 d |
 | P3 (large / gated / optional) | P3-1…6 | ~25–45 d |
 
-Suggested order: P0-5 follow-ups (ratchet to 90, `release.yml`, ruff cleanup) → P1-1/3/5/6/9 →
-C-0 benchmark (GIL-aware) → P2-2/P2-1 or C-2 per benchmark → remainder. Every item lands with tests (≥ 90 % on touched
+Suggested order: P0-5 follow-ups (ratchet to 90 — on hold, `release.yml`) → C-0 benchmark (GIL-aware) → P2-2/P2-1 or C-2 per benchmark → remainder. Every item lands with tests (≥ 90 % on touched
 modules; see Appendix A).
 
 ---
@@ -349,7 +348,7 @@ modules; see Appendix A).
 
 ## Appendix A — Code and branch coverage tracker
 
-**Current: 2026-12-04 (after P1-10), 697 tests, Windows host, Python 3.14.4, `pytest-cov` with branch measurement.**
+**Current: 2026-12-04 (after P1 leftovers), 770 tests, ~98% combined line+branch, Windows host, Python 3.14.4, `pytest-cov` with branch measurement.**
 Command: `uv run python -m pytest --cov=pykit --cov-branch --cov-report=html:htmlcov --cov-report=term`
 (HTML report: `htmlcov/index.html`, git-ignored; open it in a browser for per-line/per-branch drill-down).
 
@@ -416,7 +415,8 @@ the native modules).
 | 2026-12-04 (after P1-10) | 697 passed | 97.7 | 93.5 | 96.7 | coverage uplift on writer, inputs, loggedrobot, logtable, tracer, bridge |
 | 2026-12-04 (after P1-2) | 709 passed | 97.7 | ~94 | ~97 | `logger.py` now 312 stmts / 8 missed (all pre-existing lines); new threading code fully covered |
 | 2026-12-04 (after P1-1, P3-6) | 723 passed | 97.8 | ~94 | ~97 | new `logfileutil.py` and `logtable.py` 100% |
-
+| 2026-12-04 (after P1-3…P1-9) | 759 passed | 98.1 | 94.1 | 97.2 | new `version`, `_faultalert`, `usbdriveutil`; Mechanism2d root/object parity; lowest: `autolog` 87%, `nt4Publisher` 89%, `_compat` 91% |
+| 2026-12-04 (after P1 leftovers) | 770 passed | ~98 (combined) | — | — | `autolog` 94%, `nt4Publisher` 99%, `wpilogwriter` 99%; lowest now `Ligament2d` 93%, `autolog` 94% |
 ---
 
 ## 7. References

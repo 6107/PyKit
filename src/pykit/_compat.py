@@ -19,7 +19,6 @@ import importlib.machinery
 import importlib.util
 import inspect
 import sys
-import warnings
 from collections.abc import Callable
 from typing import Any
 

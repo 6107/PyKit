@@ -98,3 +98,61 @@ def test_put_dataclass_type_is_not_treated_as_record():
     table = LogTable(0)
     table.put("Rec", _Rec)
     assert table.get_integer("Rec/count", -1) == -1
+
+
+class _Color(enum.Enum):
+    RED = 1
+    BLUE = 2
+
+
+def test_enum_logged_by_name_and_read_back():
+    table = LogTable(0)
+    table.put("c", _Color.BLUE)
+    assert table.get_string("c", "") == "BLUE"
+    assert table.get_enum("c", _Color.RED) is _Color.BLUE
+
+
+def test_get_enum_defaults():
+    table = LogTable(0)
+    assert table.get_enum("missing", _Color.RED) is _Color.RED
+    table.put("bad", "GREEN")
+    assert table.get_enum("bad", _Color.RED) is _Color.RED
+
+
+def test_enum_array_round_trip_and_defaults():
+    table = LogTable(0)
+    table.put("cs", [_Color.BLUE, _Color.RED])
+    assert table.get_string_array("cs", []) == ["BLUE", "RED"]
+    assert table.get_enum_array("cs", [_Color.RED]) == [_Color.BLUE, _Color.RED]
+    assert table.get_enum_array("missing", [_Color.RED]) == [_Color.RED]
+    assert table.get_enum_array("cs", []) == []
+    table.put("bad", ["GREEN"])
+    assert table.get_enum_array("bad", [_Color.RED]) == [_Color.RED]
+
+
+def test_2d_array_round_trip():
+    table = LogTable(0)
+    table.put("m", [[1.0, 2.0], [3.0]])
+    assert table.get_integer("m/length", -1) == 2
+    assert table.get_double_array("m/0", []) == [1.0, 2.0]
+    assert table.get_2d_array("m") == [[1.0, 2.0], [3.0]]
+
+
+def test_2d_array_of_enums_and_strings():
+    table = LogTable(0)
+    table.put("e", [[_Color.RED], [_Color.BLUE, _Color.RED]])
+    table.put("s", (("a", "b"), ("c",)))
+    assert table.get_2d_array("e") == [["RED"], ["BLUE", "RED"]]
+    assert table.get_2d_array("s") == [["a", "b"], ["c"]]
+
+
+def test_2d_array_missing_returns_default():
+    table = LogTable(0)
+    assert table.get_2d_array("nope") is None
+    assert table.get_2d_array("nope", [[1]]) == [[1]]
+
+
+def test_2d_array_in_subtable_uses_prefix():
+    table = LogTable(0, "/Sub/")
+    table.put("m", [[1], [2]])
+    assert table.get_2d_array("m") == [[1], [2]]

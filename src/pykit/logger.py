@@ -57,6 +57,7 @@ from telemetry import DiscardTelemetryBackend, TelemetryRegistry
 from wpilib import RobotBase, RobotController
 
 from pykit._compat import resolve_hook
+from pykit._faultalert import FaultAlert
 from pykit.alertlogger import AlertLogger
 from pykit.autolog import AutoLogInputManager, AutoLogOutputManager
 from pykit.inputs.loggableds import LoggedDriverStation
@@ -275,6 +276,24 @@ class Logger:
     off_thread_dropped: int = 0
     """Outputs dropped because the off-thread queue was full (reset when the Logger starts)."""
 
+    _console_fault: bool = False
+    """True when console capture could not be installed (reset when the Logger starts)."""
+
+    _console_alert = FaultAlert("console-failed", "Failed to capture console data to the PyKit log.")
+    _output_queue_alert = FaultAlert(
+        "output-queue", "Off-thread outputs are not keeping up, some PyKit data will be lost."
+    )
+
+    @classmethod
+    def get_console_fault(cls) -> bool:
+        """Whether console log capture failed (also raised as the "PyKit/console-failed" alert)."""
+        return cls._console_fault
+
+    @classmethod
+    def get_output_queue_fault(cls) -> bool:
+        """Whether off-thread outputs have been dropped because the queue was full."""
+        return cls.off_thread_dropped > 0
+
     tunable_inputs: list[LoggedNetworkInput] = []
     """List of tunable inputs (choosers, etc.) updated periodically."""
 
@@ -405,6 +424,7 @@ class Logger:
                 cls._output_queue.put_nowait((key, value, unit))
             except queue.Full:
                 cls.off_thread_dropped += 1
+                cls._output_queue_alert.set(True)
 
     @classmethod
     def record_metadata(cls, key: str, value: str):
@@ -515,6 +535,9 @@ class Logger:
             cls.cycle_count = 0
             cls._main_thread_id = threading.get_ident()
             cls.off_thread_dropped = 0
+            cls._console_fault = False
+            cls._output_queue_alert.set(False)
+            cls._console_alert.set(False)
             cls._clear_output_queue()
             if cls.is_replay():
                 rs = cls.replay_source
@@ -543,9 +566,10 @@ class Logger:
                     sys.stdout = cls._console_recorder_stdout
                     sys.stderr = cls._console_recorder_stderr
                     cls._console_wrapped = True
-                except AttributeError, RuntimeError, TypeError:
+                except (AttributeError, RuntimeError, TypeError):
                     # If sys streams are missing or recorder construction failed
-                    pass
+                    cls._console_fault = True
+                    cls._console_alert.set(True)
 
             # Route telemetry.log calls into pykit (or discard them in replay)
             cls._register_telemetry_backend()

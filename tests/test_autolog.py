@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from unittest.mock import MagicMock, patch
+
 import pytest
 
 from pykit.autolog import (
@@ -11,7 +12,6 @@ from pykit.autolog import (
     autolog_output,
     autologgable_output,
 )
-from pykit.logtable import LogTable
 from pykit.logvalue import LogValue
 
 
@@ -712,3 +712,53 @@ class TestAutologEdgeCases:
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
 
+
+
+class TestFromLogStructsAndUnknownTypes:
+    """from_log handling of WPILib structs and unsupported field types."""
+
+    def test_struct_field_is_unpacked(self):
+        from wpimath import Pose2d
+        from wpiutil import wpistruct
+
+        @autolog
+        @dataclass
+        class Holder:
+            pose: Pose2d = None
+
+        instance = Holder()
+        table = MagicMock()
+        table.get_raw.return_value = wpistruct.pack(Pose2d(1.0, 2.0, 0.0))
+        instance.from_log(table, "p")
+        assert instance.pose.x == 1.0
+        assert instance.pose.y == 2.0
+
+    def test_struct_array_field_is_unpacked(self):
+        from wpimath import Pose2d
+        from wpiutil import wpistruct
+
+        @autolog
+        @dataclass
+        class Holder:
+            poses: list[Pose2d] = None
+
+        instance = Holder()
+        instance.poses = []
+        table = MagicMock()
+        table.get_raw.return_value = wpistruct.pack_array([Pose2d(3.0, 4.0, 0.0)])
+        instance.from_log(table, "p")
+        assert [p.x for p in instance.poses] == [3.0]
+
+    def test_unsupported_types_are_reported_and_left_unchanged(self, capsys):
+        @autolog
+        @dataclass
+        class Holder:
+            thing: dict = None
+            things: list[dict] = None
+
+        instance = Holder()
+        instance.things = []
+        instance.from_log(MagicMock(), "p")
+        out = capsys.readouterr().out
+        assert out.count("Failed to read") == 2
+        assert instance.thing is None

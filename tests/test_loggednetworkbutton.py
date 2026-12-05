@@ -1,6 +1,7 @@
 """Unit tests for LoggedNetworkButton module."""
 
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 from pykit.LoggedNetworkButton import NetworkTableButton

@@ -14,6 +14,7 @@ from pykit.alertlogger import AlertLogger
 from pykit.inputs.loggableds import LoggedDriverStation
 from pykit.inputs.loggablepowerdistribution import LoggedPowerDistribution
 from pykit.inputs.loggablesystemstats import LoggedSystemStats
+from pykit.logdatareceiver import LogDataReceiver
 from pykit.loggedrobot import LoggedRobot
 from pykit.logger import Logger
 from pykit.logtable import LogTable
@@ -22,7 +23,6 @@ from pykit.networktables.loggednetworkinput import LoggedNetworkInput
 from pykit.networktables.loggednetworkvalue import LoggedNetworkValue
 from pykit.networktables.nt4Publisher import NT4Publisher
 from pykit.wpilog.wpilogwriter import WPILOGWriter
-from pykit.logdatareceiver import LogDataReceiver
 
 _ALIASES: dict[type, dict[str, str]] = {
     Logger: {

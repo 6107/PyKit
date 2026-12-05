@@ -1,5 +1,6 @@
 from pykit.logvalue import LogValue
 
+
 def infers_boolean_type_correctly_for_true():
     lv = LogValue(True)
     assert lv.log_type == LogValue.LoggableType.Boolean

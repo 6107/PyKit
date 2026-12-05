@@ -1,3 +1,4 @@
+import lzma
 from collections.abc import Iterator
 from typing import TypeVar
 
@@ -75,7 +76,13 @@ class WPILOGReader(LogReplaySource):
         """
         Initializes the reader by opening the log file and preparing to read records.
         """
-        self._reader = DataLogReader(self._filename)
+        self._data: bytes | None = None
+        if self._filename.lower().endswith(".wpilogxz"):
+            with lzma.open(self._filename, "rb") as file:
+                self._data = file.read()
+            self._reader = DataLogReader(self._data, self._filename)
+        else:
+            self._reader = DataLogReader(self._filename)
         self._is_valid = self._reader.is_valid() and self._reader.get_extra_header() == wpilogconstants.extraHeader
         self._records = iter(())
 

@@ -1,6 +1,7 @@
 """Unit tests for wpilogwriter module."""
 
 from unittest.mock import patch
+
 from pykit.wpilog.wpilogwriter import WPILOGWriter
 
 

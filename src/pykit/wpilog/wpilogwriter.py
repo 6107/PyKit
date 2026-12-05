@@ -20,15 +20,17 @@ from os.path import abspath, basename, dirname, exists, join
 from tempfile import gettempdir
 from typing import TYPE_CHECKING
 
-from wpilib import MatchType, RobotBase, RobotController
+from wpilib import RobotBase, RobotController
 from wpilog import DataLogBackgroundWriter, DataLogWriter
 from wpimath.units import seconds
 
+from pykit._faultalert import FaultAlert
 from pykit.logdatareceiver import LogDataReceiver
 from pykit.logger import Logger
 from pykit.logtable import LogTable
 from pykit.logvalue import LogValue
 from pykit.wpilog import wpilogconstants
+from pykit.wpilog.usbdriveutil import normalize_usb_path
 
 if TYPE_CHECKING:
     from wpilog import DataLog
@@ -40,6 +42,8 @@ ASCOPE_FILENAME = "ascope-log-path.txt"
 DEFAULT_FLUSH_PERIOD = 0.25
 
 logger = logging.getLogger(__name__)
+
+_FAILED_ALERT = FaultAlert("wpilog-failed", "Failed to start WPILOG logging, no data will be saved.")
 
 
 class WPILOGWriter(LogDataReceiver):
@@ -55,7 +59,7 @@ class WPILOGWriter(LogDataReceiver):
 
     Attributes:
         log: The underlying DataLogWriter instance that writes to the .wpilog file
-        default_path_rio: Default path on roboRIO for log files (/U/logs)
+        default_path_robot: Default path on the robot for log files (/U/logs); ``default_path_rio`` is the legacy name
         default_path_sim: Default path in simulation for log files (pyLogs)
         folder: The directory where the log file will be created
         filename: The name of the log file (auto-generated or specified)
@@ -75,7 +79,8 @@ class WPILOGWriter(LogDataReceiver):
     # ...existing code...
 
     log: DataLog
-    default_path_rio: str = "/U/logs"
+    default_path_robot: str = "/U/logs"
+    default_path_rio: str = "/U/logs"  # legacy name for default_path_robot; honored only if changed
     default_path_sim: str = "pyLogs"
 
     folder: str
@@ -85,6 +90,7 @@ class WPILOGWriter(LogDataReceiver):
     auto_rename: bool
     log_date: datetime.datetime | None
     log_match_text: str
+    log_event_text: str = ""
 
     is_open: bool = False
     last_table: LogTable
@@ -107,9 +113,11 @@ class WPILOGWriter(LogDataReceiver):
         """
         self._is_simulation = RobotBase.is_simulation()
 
-        actual_path = (
-            path if path is not None else (self.default_path_sim if self._is_simulation else self.default_path_rio)
-        )
+        robot_path = self.default_path_robot
+        if self.default_path_rio != "/U/logs" and robot_path == "/U/logs":
+            robot_path = self.default_path_rio
+
+        actual_path = path if path is not None else (self.default_path_sim if self._is_simulation else robot_path)
 
         self.random_identifier = f"{random.randint(0, 0xFFFF):04X}"  # nosec: B311
 
@@ -119,9 +127,20 @@ class WPILOGWriter(LogDataReceiver):
             # need to combine if both are specified
             self.folder = abspath(join(actual_path, dirname(filename)) if filename is not None else actual_path)
 
+        self.folder = normalize_usb_path(self.folder)
+
         self.filename = basename(filename) if filename is not None else f"pykit_{self.random_identifier}.wpilog"
         self.auto_rename = filename is None
         self._background = None
+        self._failed_fault = False
+
+    def _set_failed(self, failed: bool) -> None:
+        self._failed_fault = failed
+        _FAILED_ALERT.set(failed)
+
+    def get_failed_fault(self) -> bool:
+        """Whether the log file failed to open (also raised as the "PyKit/wpilog-failed" alert)."""
+        return self._failed_fault
 
     def start(self, background: bool = True, flush_period: float = DEFAULT_FLUSH_PERIOD) -> None:
         """
@@ -135,8 +154,9 @@ class WPILOGWriter(LogDataReceiver):
             try:
                 os.makedirs(self.folder)
 
-            except PermissionError as e:
+            except OSError as e:
                 logger.exception("[WPILogWriter] Failed to create log folder! (%s)", e)
+                self._set_failed(True)
                 return
 
         # Initialize the WPILOG file
@@ -157,10 +177,12 @@ class WPILOGWriter(LogDataReceiver):
             else:
                 self.log = DataLogWriter(full_path, wpilogconstants.extraHeader)
 
-        except PermissionError as e:
+        except OSError as e:
             logger.exception("[WPILogWriter] Failed to open WPILOG file! (%s)", e)
+            self._set_failed(True)
             return
 
+        self._set_failed(False)
         self.is_open = True
         self.timestamp_id = self.log.start(
             self.timestamp_key, LogValue.LoggableType.Integer.get_wpilog_type(), wpilogconstants.entryMetadata, 0
@@ -172,6 +194,7 @@ class WPILOGWriter(LogDataReceiver):
         self.entry_units: dict[str, str] = {}
         self.log_date = None
         self.log_match_text = ""
+        self.log_event_text = ""
 
     def end(self) -> None:
         """
@@ -221,43 +244,35 @@ class WPILOGWriter(LogDataReceiver):
             return
 
         # Auto-rename log file based on timestamp and match info
-        if self.auto_rename and self.log_date is None:
-            if (
-                table.get("DriverStation/DSAttached", False) and table.get("SystemStats/SystemTimeValid", False)
-            ) or self._is_simulation:
-                now_seconds: seconds = RobotController.get_monotonic_time() / 1e9
+        if self.auto_rename:
+            if self.log_date is None:
+                if (
+                    table.get("DriverStation/DSAttached", False) and table.get("SystemStats/EpochTimeValid", False)
+                ) or self._is_simulation:
+                    now_seconds: seconds = RobotController.get_monotonic_time() / 1e9
 
-                if self.ds_attached_time == 0:
-                    self.ds_attached_time = now_seconds
+                    if self.ds_attached_time == 0:
+                        self.ds_attached_time = now_seconds
 
-                elif (now_seconds - self.ds_attached_time) > 5 or self._is_simulation:
-                    self.log_date = datetime.datetime.now()
-            else:
-                self.ds_attached_time = 0
+                    elif (now_seconds - self.ds_attached_time) > 5 or self._is_simulation:
+                        self.log_date = datetime.datetime.now()
+                else:
+                    self.ds_attached_time = 0
 
-            match_type: MatchType
-            match table.get("DriverStation/MatchType", 0):
-                case 1:
-                    match_type = MatchType.PRACTICE
-                case 2:
-                    match_type = MatchType.QUALIFICATION
-                case 3:
-                    match_type = MatchType.ELIMINATION
-                case _:
-                    match_type = MatchType.NONE
-
-            # Build match text prefix (p/q/e + match number)
-            if self.log_match_text == "" and match_type != MatchType.NONE:
-                match match_type:
-                    case MatchType.PRACTICE:
+            # Match info is only trusted while attached to the FMS, and is recomputed every cycle so the
+            # name tracks match changes (e.g. a log that spans a practice and a qualification match)
+            if table.get("DriverStation/FMSAttached", False):
+                self.log_event_text = table.get("DriverStation/EventName", "").lower().replace(" ", "_")
+                self.log_match_text = ""
+                match table.get("DriverStation/MatchType", 0):
+                    case 1:
                         self.log_match_text = "p"
-                    case MatchType.QUALIFICATION:
+                    case 2:
                         self.log_match_text = "q"
-                    case MatchType.ELIMINATION:
+                    case 3:
                         self.log_match_text = "e"
-                    case _:
-                        self.log_match_text = "u"
-                self.log_match_text += str(table.get("DriverStation/MatchNumber", 0))
+                if self.log_match_text != "":
+                    self.log_match_text += str(table.get("DriverStation/MatchNumber", 0))
 
             # Generate new filename with timestamp, event, and match info
             filename = "pykit_"
@@ -266,9 +281,8 @@ class WPILOGWriter(LogDataReceiver):
             else:
                 filename += self.random_identifier
 
-            event_name = table.get("DriverStation/EventName", "").lower().replace(" ", "_")
-            if event_name != "":
-                filename += f"_{event_name}"
+            if self.log_event_text != "":
+                filename += f"_{self.log_event_text}"
 
             if self.log_match_text != "":
                 filename += f"_{self.log_match_text}"

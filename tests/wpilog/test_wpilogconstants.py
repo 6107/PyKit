@@ -1,6 +1,7 @@
 """Unit tests for wpilogconstants module."""
 
 import json
+
 from pykit.wpilog import wpilogconstants
 
 

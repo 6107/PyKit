@@ -7,6 +7,7 @@ from pykit.wpilog.wpilogreader import WPILOGReader
 from pykit.networktables.nt4Publisher import NT4Publisher
 from pykit.loggedrobot import LoggedRobot
 from pykit.logger import Logger
+from pykit.logfileutil import add_path_suffix
 
 import wpilib
 
@@ -49,7 +50,7 @@ class Robot(LoggedRobot):
                 log_path = os.path.abspath(log_path)
                 print(f"Starting log from {log_path}")
                 Logger.setReplaySource(WPILOGReader(log_path))
-                Logger.addDataReciever(WPILOGWriter(log_path[:-7] + "_sim.wpilog"))
+                Logger.addDataReciever(WPILOGWriter(add_path_suffix(log_path, "_sim")))
 
         Logger.start()
 

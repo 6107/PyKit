@@ -1,4 +1,5 @@
-from unittest.mock import patch, MagicMock, call
+from unittest.mock import patch
+
 from pykit.logtracer import LogTracer
 
 

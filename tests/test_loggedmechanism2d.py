@@ -2,8 +2,8 @@ import pytest
 from ntcore import NetworkTableInstance
 from wpiutil import Color, Color8Bit
 
-from pykit.mechanism.LoggedMechanism2d import LoggedMechanism2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanism2d import LoggedMechanism2d
 
 
 @pytest.fixture

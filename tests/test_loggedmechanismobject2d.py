@@ -2,8 +2,8 @@ import pytest
 from ntcore import NetworkTableInstance
 from wpimath import Pose3d, Rotation3d
 
-from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 
 
 class FakeMechanismObject2d(LoggedMechanismObject2d):
@@ -105,23 +105,46 @@ def test_object2d_update_propagates_to_grandchildren(nt_instance):
     assert len(grandchild.update_entries_calls) == 1
 
 
+def test_object2d_is_abstract_and_telemetry_loggable():
+    from telemetry import TelemetryLoggable
+
+    with pytest.raises(TypeError):
+        LoggedMechanismObject2d("Arm")
+    assert issubclass(LoggedMechanismObject2d, TelemetryLoggable)
+
+
 def test_object2d_default_update_entries_raises_not_implemented_error(nt_instance):
-    node = LoggedMechanismObject2d("Arm")
+    class Bare(LoggedMechanismObject2d):
+        def get_object2d_range(self):
+            return super().get_object2d_range()
+
+        def get_angle(self):
+            return super().get_angle()
+
+    node = Bare("Arm")
     table = nt_instance.get_table("Mechanism")
     with pytest.raises(NotImplementedError):
         node.update_entries(table)
-
-
-def test_object2d_default_get_object2d_range_raises_not_implemented_error():
-    node = LoggedMechanismObject2d("Arm")
     with pytest.raises(NotImplementedError):
         node.get_object2d_range()
-
-
-def test_object2d_default_get_angle_raises_not_implemented_error():
-    node = LoggedMechanismObject2d("Arm")
     with pytest.raises(NotImplementedError):
         node.get_angle()
+
+
+def test_object2d_log_to_logs_each_child():
+    parent = FakeMechanismObject2d("P")
+    child = parent.append(FakeMechanismObject2d("C"))
+
+    class Rec:
+        def __init__(self):
+            self.calls = []
+
+        def log(self, name, obj):
+            self.calls.append((name, obj))
+
+    rec = Rec()
+    parent.log_to(rec)
+    assert rec.calls == [("C", child)]
 
 
 def test_object2d_close_with_no_children_does_not_raise():

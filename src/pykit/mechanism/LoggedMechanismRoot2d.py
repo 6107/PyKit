@@ -1,4 +1,4 @@
-# ------------------------------------------------------------------------ #
+﻿# ------------------------------------------------------------------------ #
 #      o-o      o                o                                         #
 #     /         |                |                                         #
 #    O     o  o O-o  o-o o-o     |  oo o--o o-o o-o                        #
@@ -16,14 +16,14 @@
 # ------------------------------------------------------------------------ #
 
 from ntcore import DoublePublisher, NetworkTable
-from wpimath import Pose3d, Rotation3d, Transform3d
-from wpimath.units import degrees_to_radians, meters
+from wpimath import Pose3d, Rotation3d, Translation2d
+from wpimath.units import meters
 
-from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 
 
-class LoggedMechanismRoot2d:
+class LoggedMechanismRoot2d(LoggedMechanismObject2d):
     """Root node for a 2D mechanism tree structure with NetworkTable integration.
 
     Represents the base (anchor) point of a 2D mechanism visualization system.
@@ -67,11 +67,9 @@ class LoggedMechanismRoot2d:
             Coordinates represent positions in the 2D mechanism plane. When converted
             to 3D, these map to X and Z coordinates with Y set to 0.
         """
-        self._name = name
+        super().__init__(name)
         self._x: meters = x
         self._y: meters = y
-        self._objects: dict[str, LoggedMechanismObject2d] = {}
-        self._table: NetworkTable | None = None
         self._x_publisher: DoublePublisher | None = None
         self._y_publisher: DoublePublisher | None = None
 
@@ -85,7 +83,6 @@ class LoggedMechanismRoot2d:
         """
         x_pub, self._x_publisher = self._x_publisher, None
         y_pub, self._y_publisher = self._y_publisher, None
-        objects, self._objects = self._objects, {}
 
         if x_pub:
             x_pub.close()
@@ -93,46 +90,9 @@ class LoggedMechanismRoot2d:
         if y_pub:
             y_pub.close()
 
-        for obj in objects.values():
-            obj.close()
+        super().close()
 
-    def append(self, obj: LoggedMechanismObject2d) -> LoggedMechanismObject2d:
-        """Add a child mechanism object to this root.
-
-        Appends a new mechanism object as a direct child of this root. The child's
-        name must be unique among siblings. If this root is already connected to a
-        NetworkTable, the child is immediately synchronized with its corresponding
-        subtable for automatic telemetry logging.
-
-        Args:
-            obj (LoggedMechanismObject2d): The child mechanism object to add.
-                Must have a unique name not used by any sibling.
-
-        Returns:
-            LoggedMechanismObject2d: The same object that was appended, enabling
-                method chaining for fluent object construction patterns.
-
-        Raises:
-            ValueError: If obj.get_name() matches an existing child's name, as
-                all mechanism object names must be unique within a parent.
-
-        Example:
-            root = LoggedMechanismRoot2d("arm", 0, 0)
-            ligament = LoggedMechanismLigament2d(...)
-            root.append(ligament)  # Returns ligament for chaining
-        """
-        name = obj.get_name()
-        if name in self._objects:
-            raise ValueError(f"Mechanism objet names must be unique: {name}")
-
-        self._objects[name] = obj
-
-        if self._table is not None:
-            obj.update(self._table.get_sub_table(name))
-
-        return obj
-
-    def set_position(self, x: meters, y: meters) -> None:
+    def set_position(self, x: meters | Translation2d, y: meters | None = None) -> None:
         """Update the root's 2D position and publish to NetworkTable.
 
         Changes the coordinates of this root node and immediately publishes the
@@ -141,57 +101,62 @@ class LoggedMechanismRoot2d:
         a mount point position).
 
         Args:
-            x (meters): New X coordinate in meters.
-            y (meters): New Y coordinate (Z in 2D terms) in meters.
+            x (meters | Translation2d): New X coordinate in meters, or a ``Translation2d``
+                holding both coordinates (in which case ``y`` must be omitted).
+            y (meters | None): New Y coordinate (Z in 2D terms) in meters.
 
         Note:
             Changes are immediately flushed to NetworkTable publishers if one is
             connected. The mechanism's 3D representation updates automatically in
             connected Elastic.
         """
-        self._x, self._y = x, y
-        self.flush()
+        if isinstance(x, Translation2d):
+            x, y = x.x, x.y
+        elif y is None:
+            raise TypeError("set_position requires a Translation2d or both x and y")
+        with self._lock:
+            self._x, self._y = x, y
+            self.flush()
 
-    def update(self, table: NetworkTable) -> None:
-        """Connect this root to a NetworkTable and establish publishers.
+    def get_position(self) -> list[float]:
+        """Return the root's position as ``[x, y]`` (a copy)."""
+        with self._lock:
+            return [self._x, self._y]
 
-        Associates this root with a NetworkTable for telemetry logging and creates
-        DoublePublishers for the X and Y coordinates. Any existing publishers are
-        properly closed before new ones are created. All child objects are recursively
-        updated with their corresponding subtables.
+    def get_x(self) -> meters:
+        """Return the root's X coordinate."""
+        with self._lock:
+            return self._x
 
-        Args:
-            table (NetworkTable): The NetworkTable to connect to. Should typically
-                be a subtable specific to this mechanism for organization.
+    def get_y(self) -> meters:
+        """Return the root's Y coordinate."""
+        with self._lock:
+            return self._y
 
-        Note:
-            This method should be called once during initialization and will handle
-            cleanup of any previous NetworkTable connection. The current position
-            is immediately flushed to the new publishers.
+    def get_object2d_range(self) -> float:
+        """A root has no extent (AdvantageKit returns 0)."""
+        return 0.0
+
+    def get_angle(self) -> float:
+        """A root has no angle (AdvantageKit returns 0)."""
+        return 0.0
+
+    def update_entries(self, table: NetworkTable) -> None:
+        """Create the X and Y publishers on ``table`` (closing any previous ones) and flush the position.
+
+        Called by ``update`` (inherited), which also connects all child objects to their subtables.
         """
-        self._table = table
+        with self._lock:
+            if self._x_publisher is not None:
+                self._x_publisher.close()
 
-        if self._x_publisher is not None:
-            self._x_publisher.close()
+            self._x_publisher = table.get_double_topic("x").publish()
 
-        self._x_publisher = table.get_double_topic("x").publish()
+            if self._y_publisher is not None:
+                self._y_publisher.close()
 
-        if self._y_publisher is not None:
-            self._y_publisher.close()
-
-        self._y_publisher = table.get_double_topic("y").publish()
-        self.flush()
-
-        for obj in self._objects.values():
-            obj.update(self._table.get_sub_table(obj.get_name()))
-
-    def get_name(self) -> str:
-        """Get the unique name of this root node.
-
-        Returns:
-            str: The name assigned to this root at construction time.
-        """
-        return self._name
+            self._y_publisher = table.get_double_topic("y").publish()
+            self.flush()
 
     def flush(self) -> None:
         """Publish the current coordinates to NetworkTable.
@@ -225,13 +190,22 @@ class LoggedMechanismRoot2d:
             This method is typically called by higher-level mechanism managers
             during the logging phase of each robot periodic cycle.
         """
-        table.put("x", self._x)
-        table.put("y", self._y)
+        with self._lock:
+            x, y = self._x, self._y
+        table.put("x", x)
+        table.put("y", y)
+        # AdvantageKit logs the root position as a double[2] under "position"; x/y are kept for older readers
+        table.put("position", [x, y])
 
-        for obj in self._objects.values():
-            obj.log_output(table.get_sub_table(obj.get_name()))
+        super().log_output(table)
 
-    def generate3d_mechanism(self) -> list[Pose3d]:
+    def log_to(self, table) -> None:
+        """Log the position then the children through the 2027 ``telemetry`` API."""
+        with self._lock:
+            table.log("position", [self._x, self._y])
+            super().log_to(table)
+
+    def generate3d_mechanism(self, seed: Pose3d | None = None) -> list[Pose3d]:
         """Convert this 2D mechanism tree into a series of 3D poses for visualization.
 
         Transforms the 2D mechanism structure (with root at 2D coordinates and child
@@ -257,24 +231,9 @@ class LoggedMechanismRoot2d:
             - Subsequent poses follow the ligament/object's length in the rotated frame
             - This output is suitable for publishing to Mechanism2d visualizations
         """
-        poses: list[Pose3d] = []
+        if seed is None:
+            # Coordinate shift: 2D XZ plane to 3D XYZ plane (Y=0 for mechanism plane)
+            with self._lock:
+                seed = Pose3d(self._x, 0, self._y, Rotation3d())
 
-        # Coordinate shift: 2D XZ plane to 3D XYZ plane (Y=0 for mechanism plane)
-        initial_pose: Pose3d = Pose3d(self._x, 0, self._y, Rotation3d())
-
-        for obj in self._objects.values():
-            # Convert 2D angle to 3D rotation
-            # Note: +rotation in 2D is -pitch in 3D (coordinate frame inversion)
-            new_rotation = Rotation3d(0, degrees_to_radians(-obj.get_angle()), 0)
-
-            # Generate the pose for the pivot point
-            new_pose = Pose3d(initial_pose.translation(), new_rotation)
-            poses.append(new_pose)
-
-            # Recursively process the child's descendants starting from the end
-            # of this ligament (transformed along its length in the rotated frame)
-            next_pose = new_pose.transform_by(Transform3d(obj.get_object2d_range(), 0, 0, Rotation3d()))
-            more_poses: list[Pose3d] = obj.generate3d_mechanism(next_pose)
-            poses.extend(more_poses)
-
-        return poses
+        return super().generate3d_mechanism(seed)

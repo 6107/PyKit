@@ -6,7 +6,11 @@ import pytest
 
 from pykit.logtable import LogTable
 from pykit.logvalue import LogValue
-from pykit.telemetry_bridge import BufferedPykitBackend, BufferedPykitEntry, log_table_to_telemetry
+from pykit.telemetry_bridge import (
+    BufferedPykitBackend,
+    BufferedPykitEntry,
+    log_table_to_telemetry,
+)
 
 T = LogValue.LoggableType
 

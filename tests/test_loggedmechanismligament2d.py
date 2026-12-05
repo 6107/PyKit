@@ -1,10 +1,10 @@
 import pytest
 from ntcore import NetworkTableInstance
-from wpiutil import Color, Color8Bit
 from wpimath import Rotation2d
+from wpiutil import Color, Color8Bit
 
-from pykit.mechanism.LoggedMechanismLigament2d import LoggedMechanismLigament2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanismLigament2d import LoggedMechanismLigament2d
 
 
 @pytest.fixture
@@ -178,3 +178,35 @@ def test_ligament_log_output_records_color_as_hex_string():
     table = LogTable(1000)
     ligament.log_output(table)
     assert table.data["/color"].value == Color8Bit(Color.RED).hex_string()
+
+
+def test_ligament_log_output_is_consistent_under_concurrent_updates():
+    import threading
+
+    from wpiutil import Color8Bit
+
+    from pykit.logtable import LogTable
+    from pykit.mechanism.LoggedMechanismLigament2d import LoggedMechanismLigament2d
+
+    ligament = LoggedMechanismLigament2d("L", 1.0, 1.0)
+    stop = threading.Event()
+
+    def writer():
+        value = 0.0
+        while not stop.is_set():
+            value += 1.0
+            ligament.set_angle(value)
+            ligament.set_length(value)
+            ligament.set_line_weight(value)
+            ligament.set_color(Color8Bit(1, 2, 3))
+
+    thread = threading.Thread(target=writer)
+    thread.start()
+    try:
+        for _ in range(300):
+            table = LogTable(0)
+            ligament.log_output(table)
+            assert table.get_double("angle", -1) - table.get_double("length", -2) in (0.0, 1.0)
+    finally:
+        stop.set()
+        thread.join()

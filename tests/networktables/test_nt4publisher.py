@@ -1,4 +1,4 @@
-﻿"""Unit tests for nt4Publisher module using pytest framework."""
+"""Unit tests for nt4Publisher module using pytest framework."""
 
 from unittest.mock import MagicMock, patch
 
@@ -7,7 +7,6 @@ import pytest
 from pykit.logtable import LogTable
 from pykit.logvalue import LogValue
 from pykit.networktables.nt4Publisher import NT4Publisher
-
 
 # ============================================================================
 # Fixtures
@@ -345,6 +344,18 @@ class TestNT4PublisherCaching:
 
         mock_topic.generic_publish.assert_called()
 
+    def test_new_topics_are_marked_immutable(self, setup_publisher_default, mock_log_table, mock_log_value_double,
+                                             mock_network_table, mock_generic_publisher):
+        mock_log_table.get_all.return_value = {"/Drivetrain/speed": mock_log_value_double}
+
+        mock_topic = MagicMock()
+        mock_network_table.get_topic.return_value = mock_topic
+        mock_topic.generic_publish.return_value = mock_generic_publisher
+
+        setup_publisher_default.put_table(mock_log_table)
+
+        mock_topic.set_property.assert_any_call("mutable", "false")
+
     def test_reuses_cached_publisher_next_cycle(self, setup_publisher_default, mock_log_table, mock_log_value_double,
                                                 mock_network_table, mock_generic_publisher):
         """Verify cached publisher is reused in next cycle."""
@@ -425,7 +436,7 @@ class TestNT4PublisherUnitMetadata:
 
         setup_publisher_default.put_table(mock_log_table)
 
-        mock_topic.set_property.assert_not_called()
+        assert "unit" not in [c.args[0] for c in mock_topic.set_property.call_args_list]
 
 
 # ============================================================================
@@ -619,3 +630,46 @@ class TestNT4PublisherNamespaceModes:
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+
+class TestNT4PublisherAllTypes:
+    """Every LoggableType is routed to its typed publisher setter; changed units are republished."""
+
+    def test_each_type_uses_matching_setter(self, setup_publisher_default):
+        table = LogTable(5)
+        table.put("raw", b"\x01")
+        table.put("bool", True)
+        table.put("int", 3)
+        table.put("double", 1.5)
+        table.put("str", "s")
+        table.put("bools", [True])
+        table.put("ints", [1])
+        table.put("doubles", [1.0])
+        table.put("strs", ["a"])
+        table.put_value("float", LogValue.with_type(LogValue.LoggableType.Float, 2.0))
+        table.put_value("floats", LogValue.with_type(LogValue.LoggableType.FloatArray, [2.0]))
+
+        pub = setup_publisher_default
+        pub.pykit_table = MagicMock()
+        generic = pub.pykit_table.get_topic.return_value.generic_publish.return_value
+        pub.put_table(table)
+
+        for setter in (
+            "set_raw", "set_boolean", "set_integer", "set_double", "set_string", "set_boolean_array",
+            "set_integer_array", "set_double_array", "set_string_array", "set_float", "set_float_array",
+        ):
+            assert getattr(generic, setter).called, setter
+
+    def test_unit_change_is_republished(self, setup_publisher_default):
+        pub = setup_publisher_default
+        pub.pykit_table = MagicMock()
+        first = LogTable(1)
+        first.put("v", 1.0, "double", "m")
+        pub.put_table(first)
+        second = LogTable(2)
+        second.put("v", 2.0, "double", "ft")
+        pub.put_table(second)
+
+        assert pub.units["v"] == "ft"
+        topic = pub.pykit_table.get_topic.return_value
+        topic.set_property.assert_any_call("unit", "ft")

@@ -7,7 +7,6 @@ import pytest
 from pykit.alertlogger import AlertLogger
 from pykit.logtable import LogTable
 
-
 # ============================================================================
 # Fixtures
 # ============================================================================

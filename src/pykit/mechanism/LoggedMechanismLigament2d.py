@@ -51,8 +51,8 @@ from wpimath import Rotation2d
 from wpimath.units import degrees, meters
 from wpiutil import Color8Bit
 
-from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.logtable import LogTable
+from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 
 
 class LoggedMechanismLigament2d(LoggedMechanismObject2d):
@@ -274,10 +274,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
         if isinstance(angle, Rotation2d):
             angle = angle.degrees()
 
-        self._angle = angle
+        with self._lock:
+            self._angle = angle
 
-        if self._angle_entry is not None:
-            self._angle_entry.set(angle)
+            if self._angle_entry is not None:
+                self._angle_entry.set(angle)
 
     def get_angle(self) -> degrees:
         """
@@ -300,10 +301,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             print(f"Ligament angle: {current_angle}°")
             ```
         """
-        if self._angle_entry is not None:
-            self._angle = self._angle_entry.get()
+        with self._lock:
+            if self._angle_entry is not None:
+                self._angle = self._angle_entry.get()
 
-        return self._angle
+            return self._angle
 
     def set_length(self, length: meters) -> None:
         """
@@ -328,10 +330,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             ligament.set_length(3.5)  # Extend to 3.5 meters
             ```
         """
-        self._length = length
+        with self._lock:
+            self._length = length
 
-        if self._length_entry is not None:
-            self._length_entry.set(length)
+            if self._length_entry is not None:
+                self._length_entry.set(length)
 
     def get_length(self) -> meters:
         """
@@ -354,10 +357,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             print(f"Ligament extends {current_length} meters")
             ```
         """
-        if self._length_entry is not None:
-            self._length = self._length_entry.get()
+        with self._lock:
+            if self._length_entry is not None:
+                self._length = self._length_entry.get()
 
-        return self._length
+            return self._length
 
     def set_color(self, color: Color8Bit) -> None:
         """
@@ -384,10 +388,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             ligament.set_color(Color8Bit(100, 200, 50))
             ```
         """
-        self._color = color.hex_string()
+        with self._lock:
+            self._color = color.hex_string()
 
-        if self._color_entry is not None:
-            self._color_entry.set(self._color)
+            if self._color_entry is not None:
+                self._color_entry.set(self._color)
 
     def get_color(self) -> Color8Bit:
         """
@@ -411,10 +416,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             print(f"Ligament color: {current_color.hex_string()}")
             ```
         """
-        if self._color_entry is not None:
-            self._color = self._color_entry.get()
+        with self._lock:
+            if self._color_entry is not None:
+                self._color = self._color_entry.get()
 
-        hex_color = self._color.lstrip("#")
+            hex_color = self._color.lstrip("#")
         return Color8Bit(int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16))
 
     def set_line_weight(self, weight: float) -> None:
@@ -441,10 +447,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             ligament.set_line_weight(15.0)  # Thick line
             ```
         """
-        self._weight = weight
+        with self._lock:
+            self._weight = weight
 
-        if self._weight_entry is not None:
-            self._weight_entry.set(self._weight)
+            if self._weight_entry is not None:
+                self._weight_entry.set(self._weight)
 
     def get_line_weight(self) -> float:
         """
@@ -467,10 +474,11 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             print(f"Line thickness: {current_weight} pixels")
             ```
         """
-        if self._weight_entry is not None:
-            self._weight = self._weight_entry.get()
+        with self._lock:
+            if self._weight_entry is not None:
+                self._weight = self._weight_entry.get()
 
-        return self._weight
+            return self._weight
 
     def update_entries(self, table: NetworkTable) -> None:
         """
@@ -572,13 +580,14 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
             # table entries include ligament data
             ```
         """
-        table.put(".type", "line")
-        table.put("angle", self._angle)
-        table.put("length", self._length)
-        table.put("color", self._color)
-        table.put("weight", self._weight)
+        with self._lock:
+            table.put(".type", "line")
+            table.put("angle", self._angle)
+            table.put("length", self._length)
+            table.put("color", self._color)
+            table.put("weight", self._weight)
 
-        super().log_output(table)
+            super().log_output(table)
 
     def get_object2d_range(self) -> meters:
         """

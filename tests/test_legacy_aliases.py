@@ -177,3 +177,30 @@ def test_logged_robot_use_timing_alias():
 
     assert isinstance(LoggedRobot.__dict__["useTiming"], property)
     assert pykit._legacy is not None
+
+
+def test_static_alias_forwards_and_add_aliases_does_not_override():
+    class Target:
+        @staticmethod
+        def new_name(x):
+            return x + 1
+
+        def old_name(self):
+            return "kept"
+
+    add_aliases(Target, {"oldName": "new_name", "old_name": "new_name"})
+    assert Target.oldName(1) == 2
+    assert Target().old_name() == "kept"
+
+
+def test_deprecated_property_forwards_reads_and_writes():
+    from pykit._compat import deprecated_property
+
+    class Holder:
+        new = 1
+        old = deprecated_property("old", "new")
+
+    holder = Holder()
+    assert holder.old == 1
+    holder.old = 7
+    assert holder.new == 7

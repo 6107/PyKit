@@ -234,6 +234,7 @@ class NT4Publisher(LogDataReceiver):
         # The timestampKey comes from LogDataReceiver base class (value: "/Timestamp")
         # We strip the leading "/" for the NT topic name
         self.timestamp_publisher = self.pykit_table.get_integer_topic(self.timestamp_key[1:]).publish(options)
+        self.pykit_table.get_topic(self.timestamp_key[1:]).set_property("mutable", "false")
 
     def put_table(self, table: LogTable):
         """
@@ -393,7 +394,9 @@ class NT4Publisher(LogDataReceiver):
             if publisher is None:
                 # First time seeing this topic: create a new publisher
                 # Use the NT4 type from the LogValue for proper type handling
-                publisher = self.pykit_table.get_topic(key).generic_publish(newValue.get_nt4_type())
+                topic = self.pykit_table.get_topic(key)
+                publisher = topic.generic_publish(newValue.get_nt4_type())
+                topic.set_property("mutable", "false")
                 self.publishers[key] = publisher
 
                 # If the value has a unit, set it as a topic property
