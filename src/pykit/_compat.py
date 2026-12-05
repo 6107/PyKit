@@ -13,7 +13,12 @@ Every use of an old name emits a ``DeprecationWarning``.
 
 from __future__ import annotations
 
+import importlib
+import importlib.abc
+import importlib.machinery
+import importlib.util
 import inspect
+import sys
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -100,6 +105,40 @@ def deprecated_property(old: str, new: str) -> property:
         setattr(self, new, value)
 
     return property(getter, setter)
+
+
+class _ModuleAliasFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Meta-path finder that serves an old module name by importing its relocated replacement."""
+
+    def __init__(self, mapping: dict[str, str]) -> None:
+        self._mapping = mapping
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> importlib.machinery.ModuleSpec | None:
+        if fullname in self._mapping:
+            return importlib.util.spec_from_loader(fullname, self)
+        return None
+
+    def create_module(self, spec: importlib.machinery.ModuleSpec) -> Any:
+        return importlib.import_module(self._mapping[spec.name])
+
+    def exec_module(self, module: Any) -> None:
+        """Nothing to execute: the relocated module is already initialised."""
+
+
+def install_module_aliases(mapping: dict[str, str]) -> _ModuleAliasFinder:
+    """Make relocated modules importable under their old dotted names.
+
+    ``import old.name`` returns the very same module object as ``import new.name``.
+
+    Args:
+        mapping: Maps each old module name to its new module name.
+
+    Returns:
+        The installed finder (already registered on ``sys.meta_path``; idempotent per mapping).
+    """
+    finder = _ModuleAliasFinder(mapping)
+    sys.meta_path.append(finder)
+    return finder
 
 
 def resolve_hook(obj: Any, new: str, old: str) -> Callable[..., Any] | None:

@@ -131,7 +131,9 @@ class WPILOGReader(LogReplaySource):
                         else:
                             keep_logging = True  # we still have a timestamp, just need to wait until next iter
                             break
-                    elif self.timestamp is not None and record.get_timestamp() == self.timestamp:
+                    elif self.timestamp is not None:
+                        # Not compared against record.get_timestamp(): logs written with nanosecond
+                        # timestamps would never match the microsecond "timestamp" key (AKit #278).
                         entry = entry[1:]
                         if entry.startswith("ReplayOutputs"):
                             continue

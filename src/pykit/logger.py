@@ -50,11 +50,13 @@ import queue
 import sys
 import threading
 import traceback
+import warnings
 from typing import Any
 
 from telemetry import DiscardTelemetryBackend, TelemetryRegistry
-from wpilib import RobotController
+from wpilib import RobotBase, RobotController
 
+from pykit._compat import resolve_hook
 from pykit.alertlogger import AlertLogger
 from pykit.autolog import AutoLogInputManager, AutoLogOutputManager
 from pykit.inputs.loggableds import LoggedDriverStation
@@ -272,7 +274,17 @@ class Logger:
         Args:
             replay_source (LogReplaySource): Source of pre-recorded log data.
                 If None, replay mode is disabled.
+
+        Only honored during setup (before the Logger is running) and in simulation. On a real
+        robot, or once the Logger is running, the request is ignored with a RuntimeWarning.
         """
+        if cls.running or not RobotBase.is_simulation():
+            warnings.warn(
+                "Logger.set_replay_source ignored: replay is only allowed in simulation before the Logger starts",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return
         cls.replay_source = replay_source
 
     @classmethod
@@ -374,10 +386,12 @@ class Logger:
             inputs: An input object with to_log(table, key) and from_log(table, key) methods
         """
         if cls.running:
-            if cls.is_replay():
-                inputs.from_log(cls.entry, key)
-            else:
-                inputs.to_log(cls.entry, key)
+            replay = cls.is_replay()
+            new, old = ("from_log", "fromLog") if replay else ("to_log", "toLog")
+            hook = resolve_hook(inputs, new, old)
+            if hook is None:
+                raise AttributeError(f"{type(inputs).__name__} must implement {new}(table, key)")
+            hook(cls.entry, key)
 
     @classmethod
     def add_data_receiver(cls, receiver: LogDataReceiver):

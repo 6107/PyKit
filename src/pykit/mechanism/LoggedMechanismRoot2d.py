@@ -19,7 +19,7 @@ from ntcore import DoublePublisher, NetworkTable
 from wpimath import Pose3d, Rotation3d, Transform3d
 from wpimath.units import degrees_to_radians, meters
 
-from pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
+from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.logtable import LogTable
 
 

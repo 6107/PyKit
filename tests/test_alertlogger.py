@@ -40,11 +40,13 @@ def reset_alert_logger():
     AlertLogger.error_subscribers = {}
     AlertLogger.warning_subscribers = {}
     AlertLogger.info_subscribers = {}
+    AlertLogger.local_alerts = {}
     yield
     AlertLogger.groups = []
     AlertLogger.error_subscribers = {}
     AlertLogger.warning_subscribers = {}
     AlertLogger.info_subscribers = {}
+    AlertLogger.local_alerts = {}
 
 
 # ============================================================================
@@ -113,8 +115,8 @@ class TestAlertLoggerSubscriberCreation:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -127,8 +129,8 @@ class TestAlertLoggerSubscriberCreation:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -141,8 +143,8 @@ class TestAlertLoggerSubscriberCreation:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -155,8 +157,8 @@ class TestAlertLoggerSubscriberCreation:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.register_group("Shooter")
@@ -172,16 +174,16 @@ class TestAlertLoggerSubscriberCreation:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
 
-        calls = [call[0][0] for call in mock_instance.getStringArrayTopic.call_args_list]
-        assert "/SmartDashboard/Drivetrain/errors" in calls
-        assert "/SmartDashboard/Drivetrain/warnings" in calls
-        assert "/SmartDashboard/Drivetrain/info" in calls
+        calls = [call[0][0] for call in mock_instance.get_string_array_topic.call_args_list]
+        assert "/Alerts/Drivetrain/errors" in calls
+        assert "/Alerts/Drivetrain/warnings" in calls
+        assert "/Alerts/Drivetrain/info" in calls
 
 
 # ============================================================================
@@ -197,8 +199,8 @@ class TestAlertLoggerSubscriberReuse:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -215,8 +217,8 @@ class TestAlertLoggerSubscriberReuse:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -245,8 +247,8 @@ class TestAlertLoggerAlertLogging:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -259,8 +261,8 @@ class TestAlertLoggerAlertLogging:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -275,8 +277,8 @@ class TestAlertLoggerAlertLogging:
         mock_subscriber = MagicMock()
         mock_subscriber.get.return_value = ["Motor fault detected"]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -290,8 +292,8 @@ class TestAlertLoggerAlertLogging:
         mock_subscriber = MagicMock()
         mock_subscriber.get.return_value = ["Motor fault", "Encoder error", "CAN bus failure"]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -305,8 +307,8 @@ class TestAlertLoggerAlertLogging:
         mock_subscriber = MagicMock()
         mock_subscriber.get.return_value = ["Temperature high", "Voltage low"]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Shooter")
         AlertLogger.periodic(mock_log_table)
@@ -320,8 +322,8 @@ class TestAlertLoggerAlertLogging:
         mock_subscriber = MagicMock()
         mock_subscriber.get.return_value = ["System started", "Configuration loaded"]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Intake")
         AlertLogger.periodic(mock_log_table)
@@ -347,7 +349,7 @@ class TestAlertLoggerAlertLogging:
         info_subscriber.get.return_value = ["Info 1"]
         info_topic.subscribe.return_value = info_subscriber
 
-        def getStringArrayTopic_side_effect(path):
+        def get_string_array_topic_side_effect(path):
             if "errors" in path:
                 return error_topic
             elif "warnings" in path:
@@ -355,8 +357,8 @@ class TestAlertLoggerAlertLogging:
             else:
                 return info_topic
 
-        mock_instance.getStringArrayTopic.side_effect = getStringArrayTopic_side_effect
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.side_effect = get_string_array_topic_side_effect
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.register_group("Shooter")
@@ -401,8 +403,8 @@ class TestAlertLoggerPeriodicFrequency:
         mock_subscriber = MagicMock()
         mock_subscriber.get.return_value = ["Alert"]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
 
@@ -428,8 +430,8 @@ class TestAlertLoggerPeriodicFrequency:
             ["Alert 1", "Alert 2"],
         ]
         mock_topic.subscribe.return_value = mock_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
 
@@ -454,8 +456,8 @@ class TestAlertLoggerInitialSubscriberConfiguration:
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
@@ -486,7 +488,7 @@ class TestAlertLoggerGroupScoping:
 
         topic_side_effects = {}
 
-        def getStringArrayTopic_side_effect(path):
+        def get_string_array_topic_side_effect(path):
             topic = MagicMock()
             if "Drivetrain" in path:
                 topic.subscribe.return_value = drivetrain_subscriber
@@ -494,8 +496,8 @@ class TestAlertLoggerGroupScoping:
                 topic.subscribe.return_value = shooter_subscriber
             return topic
 
-        mock_instance.getStringArrayTopic.side_effect = getStringArrayTopic_side_effect
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.side_effect = get_string_array_topic_side_effect
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.register_group("Shooter")
@@ -517,18 +519,48 @@ class TestAlertLoggerNetworkTablesAccess:
 
     def test_uses_default_network_table_instance(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
                                                  mock_string_array_subscriber):
-        """Verify getDefault is called to access NetworkTableInstance."""
+        """Verify get_default is called to access NetworkTableInstance."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_topic.subscribe.return_value = mock_string_array_subscriber
-        mock_instance.getStringArrayTopic.return_value = mock_topic
-        mock_network_table_instance.getDefault.return_value = mock_instance
+        mock_instance.get_string_array_topic.return_value = mock_topic
+        mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
 
-        mock_network_table_instance.getDefault.assert_called()
+        mock_network_table_instance.get_default.assert_called()
 
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+# ============================================================================
+# Local (in-process) Alert Tests
+# ============================================================================
+
+class TestAlertLoggerLocalAlerts:
+    """Test set_alerts, which bypasses NetworkTables."""
+
+    def test_set_alerts_registers_group_and_logs_without_subscribers(self, reset_alert_logger,
+                                                                     mock_network_table_instance, mock_log_table):
+        AlertLogger.set_alerts("Drivetrain", ["e1"], ["w1", "w2"], [])
+
+        AlertLogger.periodic(mock_log_table)
+
+        assert "Drivetrain" in AlertLogger.groups
+        mock_log_table.put.assert_any_call("Drivetrain/.type", "Alerts")
+        mock_log_table.put.assert_any_call("Drivetrain/errors", ["e1"])
+        mock_log_table.put.assert_any_call("Drivetrain/warnings", ["w1", "w2"])
+        mock_log_table.put.assert_any_call("Drivetrain/info", [])
+        mock_network_table_instance.get_default.assert_not_called()
+        assert AlertLogger.error_subscribers == {}
+
+    def test_set_alerts_copies_lists(self, reset_alert_logger, mock_log_table):
+        errors = ["e1"]
+        AlertLogger.set_alerts("Group", errors, [], [])
+        errors.append("later")
+
+        AlertLogger.periodic(mock_log_table)
+
+        mock_log_table.put.assert_any_call("Group/errors", ["e1"])

@@ -9,7 +9,7 @@ Not aliased (internal state that was renamed): ``Logger.dataRecievers``,
 ``LogTable._timestamp``, and ``LoggedPowerDistribution(moduleId=..., moduleType=...)`` keyword names.
 """
 
-from pykit._compat import add_aliases, deprecated_property
+from pykit._compat import add_aliases, deprecated_property, install_module_aliases
 from pykit.alertlogger import AlertLogger
 from pykit.inputs.loggableds import LoggedDriverStation
 from pykit.inputs.loggablepowerdistribution import LoggedPowerDistribution
@@ -25,11 +25,31 @@ from pykit.wpilog.wpilogwriter import WPILOGWriter
 from pykit.logdatareceiver import LogDataReceiver
 
 _ALIASES: dict[type, dict[str, str]] = {
-    Logger: {"startReciever": "start_receiver"},
+    Logger: {
+        "startReciever": "start_receiver",
+        "setReplaySource": "set_replay_source",
+        "isReplay": "is_replay",
+        "recordOutput": "record_output",
+        "recordMetadata": "record_metadata",
+        "processInputs": "process_inputs",
+        "addDataReciever": "add_data_receiver",
+        "addDataReceiver": "add_data_receiver",
+        "registerDashboardInput": "register_tunable_input",
+        "getTimestamp": "get_timestamp",
+        "periodicBeforeUser": "periodic_before_user",
+        "periodicAfterUser": "periodic_after_user",
+        "queueConsoleLine": "queue_console_line",
+        "drainConsole": "drain_console",
+    },
+    LoggedRobot: {
+        "startCompetition": "start_competition",
+        "endCompetition": "end_competition",
+        "printOverrunMessage": "report_loop_overrun",
+    },
     AlertLogger: {"registerGroup": "register_group"},
     LoggedDriverStation: {
-        "saveToTable": "save_to_table",
-        "loadFromTable": "load_from_table",
+        "saveToTable": "save_to_log",
+        "loadFromTable": "replay_from_log",
     },
     LoggedPowerDistribution: {
         "getInstance": "get_instance",
@@ -78,3 +98,11 @@ LoggedRobot.useTiming = deprecated_property("useTiming", "use_timing")
 LoggedRobot.initEnd = deprecated_property("initEnd", "init_end")
 LoggedPowerDistribution.moduleId = deprecated_property("moduleId", "module_id")
 LoggedPowerDistribution.moduleType = deprecated_property("moduleType", "module_type")
+
+# Mechanism2d classes moved into the ``pykit.mechanism`` package (matches AdvantageKit's layout).
+install_module_aliases(
+    {
+        f"pykit.LoggedMechanism{name}": f"pykit.mechanism.LoggedMechanism{name}"
+        for name in ("2d", "Root2d", "Object2d", "Ligament2d")
+    }
+)

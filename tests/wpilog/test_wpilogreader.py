@@ -64,137 +64,177 @@ def test_wpilogreader_init_reader_none():
 
 
 # ============================================================================
+# Helpers: a fake DataLogReader fed with fake records
+# ============================================================================
+
+
+class FakeStartData:
+    def __init__(self, entry, name, type_):
+        self.entry, self.name, self.type = entry, name, type_
+
+
+class FakeRecord:
+    """Minimal stand-in for wpilog.DataLogRecord."""
+
+    def __init__(self, entry, timestamp, value=None, start=None):
+        self._entry, self._timestamp, self._value, self._start = entry, timestamp, value, start
+
+    def is_control(self):
+        return self._start is not None
+
+    def is_start(self):
+        return self._start is not None
+
+    def get_start_data(self):
+        return self._start
+
+    def get_entry(self):
+        return self._entry
+
+    def get_timestamp(self):
+        return self._timestamp
+
+    def get_integer(self):
+        return self._value
+
+    def get_double(self):
+        return self._value
+
+    def get_string(self):
+        return self._value
+
+    def get_boolean(self):
+        return self._value
+
+
+def make_reader(records, *, valid=True, header="PyKit"):
+    with patch("pykit.wpilog.wpilogreader.DataLogReader") as reader_class:
+        fake = MagicMock()
+        fake.is_valid.return_value = valid
+        fake.get_extra_header.return_value = header
+        fake.__iter__.return_value = iter(records)
+        reader_class.return_value = fake
+        reader = WPILOGReader("test.wpilog")
+        reader.start()
+    return reader
+
+
+def cycle_records(ts_values, *, record_timestamp=lambda ts: ts):
+    """Start records for /Timestamp (id 1) and /Value (id 2), then one value per cycle."""
+    records = [
+        FakeRecord(1, 0, start=FakeStartData(1, "/Timestamp", "int64")),
+        FakeRecord(2, 0, start=FakeStartData(2, "/Value", "double")),
+    ]
+    for ts in ts_values:
+        records.append(FakeRecord(1, record_timestamp(ts), value=ts))
+        records.append(FakeRecord(2, record_timestamp(ts), value=float(ts) / 10))
+    return records
+
+
+# ============================================================================
 # Tests for WPILOGReader start method
 # ============================================================================
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_start_valid_file(mock_reader_class):
-    """Verify start() with valid file sets is_valid to True."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "PyKit"
-    mock_reader.__iter__.return_value = iter([])
-    mock_reader_class.return_value = mock_reader
 
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
-
+def test_wpilogreader_start_valid_file():
+    reader = make_reader([])
     assert reader._is_valid is True
 
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_start_invalid_reader(mock_reader_class):
-    """Verify start() with invalid reader sets is_valid to False."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = False
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
-
+def test_wpilogreader_start_invalid_reader():
+    reader = make_reader([], valid=False)
     assert reader._is_valid is False
 
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_start_header_mismatch(mock_reader_class):
-    """Verify start() with header mismatch sets is_valid to False."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "WrongHeader"
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
-
+def test_wpilogreader_start_header_mismatch(capsys):
+    reader = make_reader([], header="WrongHeader")
     assert reader._is_valid is False
+    assert "invalid data log" in capsys.readouterr().out
 
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_start_sets_timestamp_none(mock_reader_class):
-    """Verify start() sets timestamp to None."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "PyKit"
-    mock_reader.__iter__.return_value = iter([])
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader.timestamp = 12345
-    reader.start()
-
+def test_wpilogreader_start_resets_state():
+    with patch("pykit.wpilog.wpilogreader.DataLogReader") as reader_class:
+        fake = MagicMock()
+        fake.is_valid.return_value = True
+        fake.get_extra_header.return_value = "PyKit"
+        fake.__iter__.return_value = iter([])
+        reader_class.return_value = fake
+        reader = WPILOGReader("test.wpilog")
+        reader.timestamp = 12345
+        reader._entry_ids = {1: "old"}
+        reader._entry_types = {1: "int"}
+        reader.start()
     assert reader.timestamp is None
-
-
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_start_resets_entry_dicts(mock_reader_class):
-    """Verify start() resets entry tracking dictionaries."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "PyKit"
-    mock_reader.__iter__.return_value = iter([])
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader._entry_ids = {"old": 1}
-    reader._entry_types = {"old": "int"}
-    reader.start()
-
     assert reader._entry_ids == {}
     assert reader._entry_types == {}
     assert reader._entry_custom_types == {}
 
 
 # ============================================================================
-# Tests for WPILOGReader updateTable method
+# Tests for WPILOGReader update_table
 # ============================================================================
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_updatetable_returns_false_invalid(mock_reader_class):
-    """Verify updateTable returns False when reader invalid."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = False
-    mock_reader_class.return_value = mock_reader
 
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
-    table = LogTable(0)
-
-    result = reader.updateTable(table)
-    assert result is False
+def test_update_table_returns_false_when_invalid():
+    reader = make_reader([], valid=False)
+    assert reader.update_table(LogTable(0)) is False
 
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_updatetable_no_records(mock_reader_class):
-    """Verify updateTable returns False with no more records."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "PyKit"
-    mock_reader.__iter__.return_value = iter([])
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
-    table = LogTable(0)
-
-    result = reader.updateTable(table)
-    assert result is False
+def test_update_table_returns_false_when_no_records():
+    reader = make_reader([])
+    assert reader.update_table(LogTable(0)) is False
 
 
-@patch('pykit.wpilog.wpilogreader.DataLogReader')
-def test_wpilogreader_updatetable_sets_timestamp(mock_reader_class):
-    """Verify updateTable sets table timestamp."""
-    mock_reader = MagicMock()
-    mock_reader.isValid.return_value = True
-    mock_reader.getExtraHeader.return_value = "PyKit"
-    mock_reader.__iter__.return_value = iter([])
-    mock_reader_class.return_value = mock_reader
-
-    reader = WPILOGReader("test.wpilog")
-    reader.start()
+def test_update_table_sets_timestamp_when_known():
+    reader = make_reader([])
     reader.timestamp = 999999
-
     table = LogTable(0)
-    with patch.object(table, 'setTimestamp') as mock_set:
-        reader.updateTable(table)
-        mock_set.assert_called_with(999999)
+    reader.update_table(table)
+    assert table.timestamp == 999999
+
+
+def test_update_table_reads_each_cycle():
+    reader = make_reader(cycle_records([100, 200, 300]))
+    seen = []
+    while True:
+        table = LogTable(0)
+        more = reader.update_table(table)
+        seen.append((table.timestamp, table.get("Value", -1.0)))
+        if not more:
+            break
+    assert [ts for ts, _ in seen] == [100, 200, 300]
+    assert [v for _, v in seen] == [10.0, 20.0, 30.0]
+
+
+def test_update_table_ignores_replay_outputs():
+    records = [
+        FakeRecord(1, 0, start=FakeStartData(1, "/Timestamp", "int64")),
+        FakeRecord(2, 0, start=FakeStartData(2, "/ReplayOutputs/Value", "double")),
+        FakeRecord(1, 5, value=5),
+        FakeRecord(2, 5, value=1.5),
+    ]
+    reader = make_reader(records)
+    table = LogTable(0)
+    reader.update_table(table)
+    assert table.get("ReplayOutputs/Value", None) is None
+
+
+def test_update_table_nanosecond_record_timestamps_still_replay():
+    """AKit #278: record timestamps (ns) never equal the microsecond /Timestamp value."""
+    reader = make_reader(cycle_records([100, 200], record_timestamp=lambda ts: ts * 1000))
+    table = LogTable(0)
+    reader.update_table(table)
+    assert table.timestamp == 100
+    assert table.get("Value", -1.0) == 10.0
+
+
+def test_update_table_tracks_struct_custom_type():
+    records = [
+        FakeRecord(1, 0, start=FakeStartData(1, "/Timestamp", "int64")),
+        FakeRecord(2, 0, start=FakeStartData(2, "/Pose", "struct:Pose2d")),
+    ]
+    reader = make_reader(records)
+    reader.update_table(LogTable(0))
+    assert reader._entry_custom_types[2] == "struct:Pose2d"
+
 

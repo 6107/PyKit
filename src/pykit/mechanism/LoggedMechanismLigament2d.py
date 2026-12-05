@@ -51,7 +51,7 @@ from wpimath import Rotation2d
 from wpimath.units import degrees, meters
 from wpiutil import Color8Bit
 
-from pykit.LoggedMechanismObject2d import LoggedMechanismObject2d
+from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 from pykit.logtable import LogTable
 
 

@@ -42,7 +42,8 @@ pykit-6107/
 │   ├── logreplaysource.py, logdatareceiver.py  # Replay input / output sinks (interfaces)
 │   ├── logtracer.py         # LogTracer performance profiling spans
 │   ├── alertlogger.py, autolog.py   # Alerts, @autolog input/output decorators
-│   ├── LoggedMechanism*.py, LoggedNetworkButton.py
+│   ├── mechanism/           # LoggedMechanism2d/Root2d/Object2d/Ligament2d (old pykit.LoggedMechanism* paths still import)
+│   ├── LoggedNetworkButton.py
 │   ├── inputs/              # Loggable wrappers (DriverStation, PowerDistribution, SystemStats)
 │   ├── networktables/       # NT4Publisher and LoggedNetwork*/LoggedDashboardChooser inputs
 │   ├── wpilog/              # WPILOG reader/writer + constants
@@ -51,7 +52,7 @@ pykit-6107/
 ├── tests/                   # pytest suite (tests/networktables/ mirrors src layout)
 ├── docs/                    # Sphinx docs (docs/source, `make html` in docs/)
 ├── template_projects/       # diff_drive, kitbot_2025, skeleton example robots
-├── .github/workflows/       # Inherited from upstream PyKit; see CI note below
+├── .github/workflows/       # ci.yml (pytest + coverage on ubuntu/windows, uv build); release.yml (publish)
 └── pyproject.toml, .pylintrc, .readthedocs.yaml
 ```
 
@@ -60,8 +61,10 @@ pykit-6107/
 This fork is moving to PEP 8 naming (snake_case methods/variables, enforced with ruff/pylint). Upstream
 names are kept alive via a shim:
 
-- New code uses **snake_case**; old camelCase names (e.g. `LogTable.getInteger`, `Logger.startReciever`,
-  `LoggedRobot.useTiming`) still work in `src/pykit/_legacy.py` / `_compat.py` and emit `DeprecationWarning`.
+- New code uses **snake_case**; old camelCase names (e.g. `LogTable.getInteger`, `Logger.recordOutput`,
+  `Logger.startReciever`, `LoggedRobot.useTiming`) still work via `src/pykit/_legacy.py` / `_compat.py`.
+  `warn_deprecated()` is currently a deliberate no-op (warnings cost loop time), so no `DeprecationWarning`
+  is emitted by aliases; only importing `pykit.logdatareciever` warns.
 - User classes implementing old `toLog`/`fromLog`/`putTable` hooks must still be invoked
   (`resolve_hook` in `_compat.py`).
 - `pykit.logdatareciever` (misspelled) forwards to `pykit.logdatareceiver`.
@@ -69,8 +72,9 @@ names are kept alive via a shim:
   `moduleId`/`moduleType` constructor keywords of `LoggedPowerDistribution`.
 - When renaming a public API, add a legacy alias plus a test in `tests/test_legacy_aliases.py`.
   Never remove an old name without an explicit decision to end deprecation.
-- Some module filenames (`LoggedMechanism2d.py`, `LoggedNetworkButton.py`) keep their original
-  CamelCase to stay compatible with upstream and lib_6107; do not rename them casually.
+- Mechanism2d classes live in `pykit/mechanism/` (matching AdvantageKit); `_legacy.py` registers module aliases
+  so the old `pykit.LoggedMechanism2d` etc. import paths keep working. `LoggedNetworkButton.py` keeps its
+  CamelCase filename for upstream/lib_6107 compatibility; do not rename it casually.
 
 ## Developer Workflows
 
@@ -92,15 +96,15 @@ uv build                            # build sdist/wheel into dist/
 
 ### Continuous Integration
 
-The workflows in `.github/workflows/` still point at the original upstream project (1757WestwoodRobotics)
-and are **to be replaced** by workflows modeled after `../lib_6107/.github/workflows/` (`ci.yml` running
-pytest on ubuntu/windows, `code-quality.yml` running pre-commit/ruff). Ignore them for now: do not edit,
-fix, or rely on them unless asked.
+`.github/workflows/ci.yml` runs pytest with branch coverage on ubuntu and windows (with a `--cov-fail-under`
+ratchet and an HTML coverage artifact) and a `uv build` job; raise the threshold as coverage improves (see
+`docs/pykit-work-todo.md`, Appendix A). `release.yml` is still inherited from upstream and not yet adapted;
+a ruff/pre-commit `code-quality.yml` (modeled on `../lib_6107`) is pending until existing ruff findings are fixed.
 
 ## Key Concepts
 
-- **Logger singleton** – all telemetry flows through `Logger` (e.g. `Logger.recordOutput`; the snake_case
-  rename is in progress, so check the current name in source), not `SmartDashboard`. Modes: REAL, SIM, and REPLAY (driven by a `LogReplaySource`).
+- **Logger singleton** – all telemetry flows through `Logger` (e.g. `Logger.record_output`), not
+  `SmartDashboard`. Modes: REAL, SIM, and REPLAY (driven by a `LogReplaySource`; replay is refused on a real robot).
 - **LoggedRobot** – replaces `TimedRobot`; drives the loop, pulls inputs, writes outputs, and can run in
   replay at maximum speed with timing disabled.
 - **Receivers/Sources** – `LogDataReceiver` implementations (`NT4Publisher`, `WPILOGWriter`) consume a
@@ -127,5 +131,6 @@ fix, or rely on them unless asked.
 1. **`ModuleNotFoundError: pykit`** – run via `uv run` or ensure `src/` is on `PYTHONPATH` (pytest config
    already sets it).
 2. **`ModuleNotFoundError: lib_6107.pykit...` after a port** – an import was not rewritten to `pykit.*`.
-3. **`DeprecationWarning` noise in tests** – you are calling a legacy name; use the snake_case API.
+3. **Legacy name not found** – add it to `_ALIASES` in `_legacy.py` plus a test in `tests/test_legacy_aliases.py`
+   (aliases are silent; prefer the snake_case API in new code).
 4. **Replay issues** – confirm the log path and that timing is disabled (`LoggedRobot` replay mode).

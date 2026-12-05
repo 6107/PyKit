@@ -14,3 +14,5 @@
 #                                                                          #
 #    Jemison High School - Huntsville Alabama                              #
 # ------------------------------------------------------------------------ #
+
+from pykit import _legacy  # noqa: F401  (registers deprecated pre-2027 camelCase aliases)

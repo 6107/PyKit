@@ -1,384 +1,158 @@
-"""Unit tests for loggedddashboardchooser module."""
+"""Tests for LoggedDashboardChooser, backed by a real tunables Selectable and in-memory backend."""
 
-from unittest.mock import MagicMock, patch, call
 from enum import Enum
-import unittest
 
-from pykit.networktables.loggeddashboardchooser import LoggedDashboardChooser
+from pykit.logger import Logger
 from pykit.logtable import LogTable
+from pykit.networktables.loggeddashboardchooser import LoggedDashboardChooser
+from pykit.networktables.loggednetworkinput import LoggedNetworkInput
 
 
-class TestAutoMode(Enum):
-    """Test enum for type-safe chooser tests."""
+class Mode(Enum):
     NONE = 0
     SCORE = 1
     CROSS = 2
 
 
-class LoggedDashboardChooserStringTests(unittest.TestCase):
-    """Tests for LoggedDashboardChooser with string values."""
+def make_chooser(key="Auto"):
+    chooser = LoggedDashboardChooser[Mode](key)
+    chooser.set_default_option("None", Mode.NONE)
+    chooser.add_option("Score", Mode.SCORE)
+    chooser.add_option("Cross", Mode.CROSS)
+    return chooser
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def chooser_initializes_with_key(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify chooser stores the key and publishes to SmartDashboard."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
 
-        chooser = LoggedDashboardChooser[str]("TestKey")
+class TestInitialization:
+    def test_is_logged_network_input(self):
+        assert isinstance(LoggedDashboardChooser("Auto"), LoggedNetworkInput)
 
-        assert chooser.key == "TestKey"
-        mock_dashboard.putData.assert_called_once_with("TestKey", mock_chooser)
-        mock_logger.registerDashboardInput.assert_called_once_with(chooser)
+    def test_registers_with_logger(self):
+        chooser = LoggedDashboardChooser("Auto")
+        assert chooser in Logger.tunable_inputs
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def add_option_stores_value_mapping(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify addOption stores the key-value mapping."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-
-        chooser.addOption("Drive", "drive_mode")
-
-        assert chooser.options["Drive"] == "drive_mode"
-        mock_chooser.addOption.assert_called_with("Drive", "Drive")
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def set_default_option_stores_mapping(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify setDefaultOption stores the key-value mapping."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-
-        chooser.setDefaultOption("None", "none_mode")
-
-        assert chooser.options["None"] == "none_mode"
-        mock_chooser.setDefaultOption.assert_called_with("None", "None")
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def get_selected_returns_value_for_key(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify get_selected returns the value for the current selection key."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.addOption("Drive", "drive_value")
-        chooser.selected_value = "Drive"
-
-        result = chooser.get_selected()
-
-        assert result == "drive_value"
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def get_selected_returns_none_when_key_not_in_options(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify get_selected returns None when selection key not found."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.selected_value = "NonExistent"
-
-        result = chooser.get_selected()
-
-        assert result is None
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def get_selected_raises_when_selected_value_is_none(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify get_selected raises ValueError when selected_value is None."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.selected_value = None
-
-        with self.assertRaises(ValueError):
-            chooser.get_selected()
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_reads_from_sendable_chooser_in_normal_mode(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic reads from SmartDashboard when not in replay mode."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "NewSelection"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.selected_value = ""
-
-        chooser.periodic()
-
-        mock_chooser.getSelected.assert_called()
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_normalizes_none_to_empty_string(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic converts None selected_value to empty string."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = None
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-
-        chooser.periodic()
-
+    def test_empty_chooser_has_no_selection(self):
+        chooser = LoggedDashboardChooser("Auto")
         assert chooser.selected_value == ""
+        assert chooser.get_selected() is None
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_calls_logger_process_inputs(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic calls Logger.processInputs for logging integration."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "selected"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
+    def test_publishes_selectable_under_key(self, tunable_env):
+        make_chooser("Auto")
+        assert tunable_env.backend.get_string("Auto/default") == "None"
+        assert tunable_env.backend.get_string_vector("Auto/options") == ["None", "Score", "Cross"]
 
+
+class TestOptions:
+    def test_default_option_selected_after_periodic(self):
+        chooser = make_chooser()
         chooser.periodic()
+        assert chooser.selected_value == "None"
+        assert chooser.get_selected() is Mode.NONE
 
-        mock_logger.processInputs.assert_called()
+    def test_add_option_stores_value(self):
+        chooser = make_chooser()
+        assert chooser.options == {"None": Mode.NONE, "Score": Mode.SCORE, "Cross": Mode.CROSS}
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_invokes_callback_when_selection_changes(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic invokes callback when selection changes."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "NewSelection"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.addOption("NewSelection", "new_value")
-        chooser.selected_value = "OldSelection"
-        callback = MagicMock()
-        chooser.listener = callback
+    def test_options_published_in_order(self, tunable_env):
+        chooser = make_chooser()
+        chooser.add_option("Extra", Mode.NONE)
+        assert tunable_env.backend.get_string_vector("Auto/options")[-1] == "Extra"
 
+    def test_set_default_option_replaces_default(self, tunable_env):
+        chooser = make_chooser()
+        chooser.set_default_option("Score", Mode.SCORE)
         chooser.periodic()
+        assert chooser.get_selected() is Mode.SCORE
+        assert tunable_env.backend.get_string("Auto/default") == "Score"
 
-        callback.assert_called_once()
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_does_not_invoke_callback_when_selection_unchanged(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic does not invoke callback when selection stays same."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "SameSelection"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.addOption("SameSelection", "value")
-        chooser.selected_value = "SameSelection"
-        chooser.previous_value = "SameSelection"
-        callback = MagicMock()
-        chooser.listener = callback
-
+    def test_options_with_unhashable_free_values(self):
+        chooser = LoggedDashboardChooser("Auto")
+        chooser.add_option("A", [1, 2])
+        chooser.set_default_option("B", {"x": 1})
         chooser.periodic()
+        assert chooser.get_selected() == {"x": 1}
 
-        callback.assert_not_called()
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_does_not_invoke_callback_when_no_listener_registered(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic does not fail when no callback registered."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "NewSelection"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.addOption("NewSelection", "value")
-        chooser.listener = None
-
-        chooser.periodic()  # Should not raise
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_updates_previous_value_after_cycle(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic updates previous_value for next cycle comparison."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "NewSelection"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.addOption("NewSelection", "value")
-
+class TestSelection:
+    def test_operator_selection_seen_after_periodic(self, tunable_env):
+        chooser = make_chooser()
         chooser.periodic()
-
-        assert chooser.previous_value == "NewSelection"
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def on_change_registers_callback(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify onChange stores the callback."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-        callback = MagicMock()
-
-        chooser.onChange(callback)
-
-        assert chooser.listener is callback
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def on_change_replaces_previous_callback(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify onChange replaces any previously registered callback."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("Test")
-        old_callback = MagicMock()
-        new_callback = MagicMock()
-        chooser.listener = old_callback
-
-        chooser.onChange(new_callback)
-
-        assert chooser.listener is new_callback
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def to_log_writes_selection_to_table(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify to_log writes the selected_value to the log table."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("MyChooser")
-        chooser.selected_value = "MySelection"
-        mock_table = MagicMock()
-
-        chooser.to_log(mock_table, "/SmartDashboard")
-
-        mock_table.put.assert_called_with("/SmartDashboard/MyChooser", "MySelection")
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def from_log_reads_selection_from_table(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify from_log reads selected_value from the log table."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("MyChooser")
-        chooser.selected_value = "OldSelection"
-        mock_table = MagicMock()
-        mock_table.get.return_value = "LoggedSelection"
-
-        chooser.from_log(mock_table, "/SmartDashboard")
-
-        assert chooser.selected_value == "LoggedSelection"
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def from_log_uses_fallback_when_key_missing(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify from_log falls back to current value when log entry missing."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[str]("MyChooser")
-        chooser.selected_value = "CurrentValue"
-        mock_table = MagicMock()
-        mock_table.get.side_effect = lambda key, default: default
-
-        chooser.from_log(mock_table, "/SmartDashboard")
-
-        assert chooser.selected_value == "CurrentValue"
-
-
-class LoggedDashboardChooserEnumTests(unittest.TestCase):
-    """Tests for LoggedDashboardChooser with enum values."""
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def add_option_with_enum_value(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify addOption works with enum values."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[TestAutoMode]("Auto")
-
-        chooser.addOption("Score", TestAutoMode.SCORE)
-
-        assert chooser.options["Score"] == TestAutoMode.SCORE
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def get_selected_returns_enum_value(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify get_selected returns the typed enum value."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        chooser = LoggedDashboardChooser[TestAutoMode]("Auto")
-        chooser.addOption("Score", TestAutoMode.SCORE)
-        chooser.selected_value = "Score"
-
-        result = chooser.get_selected()
-
-        assert result == TestAutoMode.SCORE
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def callback_receives_enum_value(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify callback receives the typed enum value."""
-        mock_chooser = MagicMock()
-        mock_chooser.getSelected.return_value = "Score"
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = False
-        chooser = LoggedDashboardChooser[TestAutoMode]("Auto")
-        chooser.addOption("Score", TestAutoMode.SCORE)
-        chooser.selected_value = "None"
-        callback = MagicMock()
-        chooser.listener = callback
-
+        tunable_env.operator_set("Auto/selected", "Score")
         chooser.periodic()
+        assert chooser.get_selected() is Mode.SCORE
 
-        callback.assert_called_once_with(TestAutoMode.SCORE)
-
-
-class LoggedDashboardChooserReplayModeTests(unittest.TestCase):
-    """Tests for LoggedDashboardChooser in replay mode."""
-
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_does_not_read_sendable_chooser_in_replay_mode(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic skips SmartDashboard read when in replay mode."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = True
-        chooser = LoggedDashboardChooser[str]("Test")
-        chooser.selected_value = "PreviousSelection"
-
+    def test_unknown_operator_selection_falls_back_to_default(self, tunable_env):
+        chooser = make_chooser()
+        tunable_env.operator_set("Auto/selected", "Bogus")
         chooser.periodic()
+        assert chooser.get_selected() is Mode.NONE
 
-        mock_chooser.getSelected.assert_not_called()
 
-    @patch('pykit.networktables.loggeddashboardchooser.Logger')
-    @patch('pykit.networktables.loggeddashboardchooser.SmartDashboard')
-    @patch('pykit.networktables.loggeddashboardchooser.SendableChooser')
-    def periodic_processes_inputs_in_replay_mode(self, mock_chooser_class, mock_dashboard, mock_logger):
-        """Verify periodic still calls processInputs in replay mode."""
-        mock_chooser = MagicMock()
-        mock_chooser_class.return_value = mock_chooser
-        mock_logger.isReplay.return_value = True
-        chooser = LoggedDashboardChooser[str]("Test")
-
+class TestOnChange:
+    def test_callback_fires_once_per_change(self, tunable_env):
+        chooser = make_chooser()
         chooser.periodic()
+        seen = []
+        chooser.on_change(seen.append)
+        chooser.periodic()
+        assert seen == []
+        tunable_env.operator_set("Auto/selected", "Cross")
+        chooser.periodic()
+        chooser.periodic()
+        assert seen == [Mode.CROSS]
 
-        mock_logger.processInputs.assert_called()
+    def test_callback_registered_before_first_selection(self):
+        chooser = LoggedDashboardChooser[Mode]("Auto")
+        seen = []
+        chooser.on_change(seen.append)
+        chooser.set_default_option("None", Mode.NONE)
+        chooser.periodic()
+        assert seen == [Mode.NONE]
+
+    def test_no_callback_when_nothing_selected(self):
+        chooser = LoggedDashboardChooser("Auto")
+        seen = []
+        chooser.on_change(seen.append)
+        chooser.periodic()
+        assert seen == []
 
 
-if __name__ == '__main__':
-    unittest.main()
+class TestLoggingAndReplay:
+    def test_to_log_key(self):
+        chooser = make_chooser()
+        chooser.periodic()
+        table = LogTable(0)
+        chooser.to_log(table, "NetworkInputs/Tunables")
+        assert table.get("NetworkInputs/Tunables/Auto", None) == "None"
+
+    def test_periodic_logs_under_tunables_prefix(self, tunable_env):
+        entry = tunable_env.start_logger()
+        chooser = make_chooser()
+        tunable_env.operator_set("Auto/selected", "Score")
+        chooser.periodic()
+        assert entry.get("NetworkInputs/Tunables/Auto", None) == "Score"
+
+    def test_replay_restores_selection_from_log(self, tunable_env):
+        entry = tunable_env.start_logger()
+        chooser = make_chooser()
+        entry.put("NetworkInputs/Tunables/Auto", "Cross")
+        tunable_env.enable_replay()
+        tunable_env.operator_set("Auto/selected", "Score")
+        chooser.periodic()
+        assert chooser.selected_value == "Cross"
+        assert chooser.get_selected() is Mode.CROSS
+
+    def test_replay_fires_callback_on_logged_change(self, tunable_env):
+        entry = tunable_env.start_logger()
+        chooser = make_chooser()
+        seen = []
+        chooser.on_change(seen.append)
+        tunable_env.enable_replay()
+        entry.put("NetworkInputs/Tunables/Auto", "Score")
+        chooser.periodic()
+        assert seen == [Mode.SCORE]
+
+    def test_from_log_missing_keeps_current_selection(self):
+        chooser = make_chooser()
+        chooser.periodic()
+        chooser.from_log(LogTable(0), "NetworkInputs/Tunables")
+        assert chooser.selected_value == "None"

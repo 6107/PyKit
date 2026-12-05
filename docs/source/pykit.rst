@@ -13,6 +13,7 @@ Subpackages
    :maxdepth: 4
 
    pykit.inputs
+   pykit.mechanism
    pykit.networktables
    pykit.wpilog
 
@@ -47,38 +48,6 @@ pykit.logtracer module
 ----------------------
 
 .. automodule:: pykit.logtracer
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-pykit.LoggedMechanism2d module
-------------------------------
-
-.. automodule:: pykit.LoggedMechanism2d
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-pykit.LoggedMechanismRoot2d module
-----------------------------------
-
-.. automodule:: pykit.LoggedMechanismRoot2d
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-pykit.LoggedMechanismObject2d module
-------------------------------------
-
-.. automodule:: pykit.LoggedMechanismObject2d
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-pykit.LoggedMechanismLigament2d module
---------------------------------------
-
-.. automodule:: pykit.LoggedMechanismLigament2d
    :members:
    :show-inheritance:
    :undoc-members:

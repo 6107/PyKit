@@ -219,6 +219,10 @@ class NT4Publisher(LogDataReceiver):
             This constructor must be called before Logger.start() so the publisher
             is registered and ready to receive log tables from the logging pipeline.
         """
+        self.publishers = {}
+        self.units = {}
+        self.last_table = LogTable(0)
+
         # Set up the root NetworkTable based on namespace preference
         self.pykit_table = NetworkTableInstance.get_default().get_table("/AdvantageKit" if act_like_akit else "/PyKit")
 
@@ -401,10 +405,6 @@ class NT4Publisher(LogDataReceiver):
             if unit is not None and self.units.get(key) != unit:
                 self.pykit_table.get_topic(key).set_property("unit", unit)
                 self.units[key] = unit
-
-            # Debug: Print properties when units are present (can be removed in production)
-            if unit is not None:
-                print(self.pykit_table.get_topic(key).get_properties())
 
             # Publish the value with the appropriate type-specific method
             # All values include the timestamp for temporal correlation
