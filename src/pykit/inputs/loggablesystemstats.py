@@ -43,7 +43,7 @@ All timing is based on 50 Hz periodic calls (20 ms cycle time).
 from ntcore import NetworkTableInstance
 from wpilib import RobotController
 
-from lib_6107.pykit.logtable import LogTable
+from pykit.logtable import LogTable
 
 
 class LoggedSystemStats:

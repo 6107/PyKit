@@ -3,7 +3,8 @@ requires = ["uv_build>=0.9.18,<0.10.0"]
 build-backend = "uv_build"
 
 [project]
-name = "pykit-6107"
+# name = "pykit-6107"       # TODO: Save in case we do not go back to WestWood project
+name = "pykit"
 version = "2027.0.0.0a8"
 requires-python = ">=3.14"
 description = "A logging, telemetry, and replay framework for FRC robots running python"
@@ -21,6 +22,7 @@ dependencies = [
     "robotpy-wpiutil >= 2027.0.0a8",
     "wpilib          >= 2027.0.0a8",
     "robotpy-hal     >= 2027.0.0a8",
+    "cpy6107         >= 2027.0.0a8.post14",
 ]
 
 classifiers = [
@@ -45,6 +47,10 @@ dev = [
     "ruff        >= 0.15.16",
     "ty          >= 0.0.48",
     "coverage    >= 7.14.1",
+    # Following are for the C++ portions of pykit
+    "cmake       >= 3.28",
+    "nanobind    >= 2.4.0",
+    "scikit-build-core >= 0.10.0",
 ]
 
 [tool.pytest.ini_options]
@@ -62,6 +68,15 @@ mypy_path = "."
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_no_return = true
+
+
+# Enable uv to manage this project
+[tool.uv]
+managed = true
+package = true
+# robotpy 2027 is only published as alpha/pre-releases currently
+prerelease = "allow"
+no-build-isolation-package = ["cpy6107"]
 
 [tool.uv.build-backend]
 module-name = "pykit"

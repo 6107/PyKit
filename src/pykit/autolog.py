@@ -41,8 +41,8 @@ import typing
 
 from wpiutil import wpistruct
 
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
 
 
 class _HasAutoLogInfo(typing.Protocol):

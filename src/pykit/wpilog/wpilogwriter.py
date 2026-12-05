@@ -24,11 +24,11 @@ from wpilib import MatchType, RobotBase, RobotController
 from wpilog import DataLogBackgroundWriter, DataLogWriter
 from wpimath.units import seconds
 
-from lib_6107.pykit.logdatareceiver import LogDataReceiver
-from lib_6107.pykit.logger import Logger
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
-from lib_6107.pykit.wpilog import wpilogconstants
+from pykit.logdatareceiver import LogDataReceiver
+from pykit.logger import Logger
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
+from pykit.wpilog import wpilogconstants
 
 if TYPE_CHECKING:
     from wpilog import DataLog

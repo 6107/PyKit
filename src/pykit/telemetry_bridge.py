@@ -21,8 +21,8 @@ from typing import Any
 
 from telemetry import TelemetryBackend, TelemetryEntry
 
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
 
 T = LogValue.LoggableType
 

@@ -36,7 +36,7 @@ Typical Applications:
 
 import tunables
 
-from lib_6107.pykit.networktables.loggednetworkvalue import LoggedNetworkValue
+from pykit.networktables.loggednetworkvalue import LoggedNetworkValue
 
 
 class LoggedNetworkString(LoggedNetworkValue[str]):

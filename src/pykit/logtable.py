@@ -43,7 +43,7 @@ from typing import Any, cast
 
 from wpiutil import wpistruct
 
-from lib_6107.pykit.logvalue import LogValue
+from pykit.logvalue import LogValue
 
 
 @dataclass(slots=True, eq=False, repr=False)

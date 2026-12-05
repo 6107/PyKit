@@ -53,9 +53,9 @@ from ntcore import (
     PubSubOptions,
 )
 
-from lib_6107.pykit.logdatareceiver import LogDataReceiver
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
+from pykit.logdatareceiver import LogDataReceiver
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
 
 
 class NT4Publisher(LogDataReceiver):

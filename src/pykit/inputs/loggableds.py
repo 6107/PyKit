@@ -80,8 +80,8 @@ from hal import AllianceStationID, RobotMode
 from wpilib import Alliance, DriverStationBackend, MatchType, POVDirection
 from wpilib.simulation import DriverStationSim
 
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
 
 
 class LoggedDriverStation:

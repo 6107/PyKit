@@ -61,9 +61,9 @@ from collections.abc import Callable
 import tunables
 from tunables import Selectable
 
-from lib_6107.pykit.logger import Logger
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.networktables.loggednetworkinput import LoggedNetworkInput
+from pykit.logger import Logger
+from pykit.logtable import LogTable
+from pykit.networktables.loggednetworkinput import LoggedNetworkInput
 
 
 class LoggedDashboardChooser[T](LoggedNetworkInput):

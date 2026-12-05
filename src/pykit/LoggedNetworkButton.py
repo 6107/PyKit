@@ -31,7 +31,7 @@ The button state is automatically logged for telemetry and replay analysis.
 
 from commands2.button import Trigger
 
-from lib_6107.pykit.networktables.loggednetworkboolean import LoggedNetworkBoolean
+from pykit.networktables.loggednetworkboolean import LoggedNetworkBoolean
 
 
 class NetworkTableButton(Trigger):
@@ -51,7 +51,7 @@ class NetworkTableButton(Trigger):
 
     Usage:
         ```python
-        from lib_6107.pykit.LoggedNetworkButton import NetworkTableButton
+        from pykit.LoggedNetworkButton import NetworkTableButton
 
         # Create a toggle at /Tunables/Intake
         intake_button = NetworkTableButton("Intake", default=False)

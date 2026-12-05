@@ -57,9 +57,9 @@ from wpimath import Pose3d
 from wpimath.units import meters
 from wpiutil import Color, Color8Bit
 
-from lib_6107.pykit.LoggedMechanismRoot2d import LoggedMechanismRoot2d
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.telemetry_bridge import log_table_to_telemetry
+from pykit.LoggedMechanismRoot2d import LoggedMechanismRoot2d
+from pykit.logtable import LogTable
+from pykit.telemetry_bridge import log_table_to_telemetry
 
 
 class LoggedMechanism2d(TelemetryLoggable):
@@ -110,7 +110,7 @@ class LoggedMechanism2d(TelemetryLoggable):
     Example Usage:
         ```python
         from wpiutil import Color, Color8Bit
-        from lib_6107.pykit.LoggedMechanism2d import LoggedMechanism2d
+        from pykit.LoggedMechanism2d import LoggedMechanism2d
         from wpimath.units import meters
 
         # Create mechanism with 10m x 10m canvas, default dark blue background

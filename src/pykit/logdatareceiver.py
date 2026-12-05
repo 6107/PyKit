@@ -29,7 +29,7 @@ Log receivers are used in several contexts:
 Subclasses implement the specific I/O and processing logic for each backend.
 """
 
-from lib_6107.pykit.logtable import LogTable
+from pykit.logtable import LogTable
 
 
 class LogDataReceiver:

@@ -56,7 +56,7 @@ Known Issues:
 
 from wpilib import CANPort, PowerDistribution
 
-from lib_6107.pykit.logtable import LogTable
+from pykit.logtable import LogTable
 
 
 class LoggedPowerDistribution:

@@ -3,10 +3,10 @@ from typing import TypeVar
 
 from wpilog import DataLogReader, DataLogRecord
 
-from lib_6107.pykit.logreplaysource import LogReplaySource
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.logvalue import LogValue
-from lib_6107.pykit.wpilog import wpilogconstants
+from pykit.logreplaysource import LogReplaySource
+from pykit.logtable import LogTable
+from pykit.logvalue import LogValue
+from pykit.wpilog import wpilogconstants
 
 T = TypeVar("T")
 

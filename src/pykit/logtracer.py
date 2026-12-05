@@ -72,7 +72,7 @@ Credit: Adapted from 1757-Westwood Robotics
 
 from wpilib import RobotController
 
-from lib_6107.pykit.logger import Logger
+from pykit.logger import Logger
 
 
 class LogTracer:

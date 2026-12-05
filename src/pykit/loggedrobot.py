@@ -44,8 +44,8 @@ from wpilib import RobotBase, RobotController
 from wpimath.units import seconds
 from wpiutil import report_usage
 
-from lib_6107.pykit.logger import Logger
-from lib_6107.pykit.logtracer import LogTracer
+from pykit.logger import Logger
+from pykit.logtracer import LogTracer
 
 #: Default main loop period in seconds (20 ms = 50 Hz)
 DEFAULT_PERIOD: seconds = 0.02

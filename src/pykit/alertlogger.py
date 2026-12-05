@@ -28,7 +28,7 @@ content once an ``AlertPublisher`` is feeding it.
 
 from ntcore import NetworkTableInstance, StringArraySubscriber
 
-from lib_6107.pykit.logtable import LogTable
+from pykit.logtable import LogTable
 
 ALERT_TOPIC_ROOT = "/Alerts"
 """NetworkTables root under which each alert group publishes its errors/warnings/info arrays."""

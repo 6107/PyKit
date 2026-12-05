@@ -39,7 +39,7 @@ For validated numeric entry (minimum/maximum bounds), use ``FloatEditBox`` or
 
 import tunables
 
-from lib_6107.pykit.networktables.loggednetworkvalue import LoggedNetworkValue
+from pykit.networktables.loggednetworkvalue import LoggedNetworkValue
 
 
 class LoggedNetworkNumber(LoggedNetworkValue[float]):

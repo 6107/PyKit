@@ -55,16 +55,16 @@ from typing import Any
 from telemetry import DiscardTelemetryBackend, TelemetryRegistry
 from wpilib import RobotController
 
-from lib_6107.pykit.alertlogger import AlertLogger
-from lib_6107.pykit.autolog import AutoLogInputManager, AutoLogOutputManager
-from lib_6107.pykit.inputs.loggableds import LoggedDriverStation
-from lib_6107.pykit.inputs.loggablepowerdistribution import LoggedPowerDistribution
-from lib_6107.pykit.inputs.loggablesystemstats import LoggedSystemStats
-from lib_6107.pykit.logdatareceiver import LogDataReceiver
-from lib_6107.pykit.logreplaysource import LogReplaySource
-from lib_6107.pykit.logtable import LogTable
-from lib_6107.pykit.networktables.loggednetworkinput import LoggedNetworkInput
-from lib_6107.pykit.telemetry_bridge import BufferedPykitBackend
+from pykit.alertlogger import AlertLogger
+from pykit.autolog import AutoLogInputManager, AutoLogOutputManager
+from pykit.inputs.loggableds import LoggedDriverStation
+from pykit.inputs.loggablepowerdistribution import LoggedPowerDistribution
+from pykit.inputs.loggablesystemstats import LoggedSystemStats
+from pykit.logdatareceiver import LogDataReceiver
+from pykit.logreplaysource import LogReplaySource
+from pykit.logtable import LogTable
+from pykit.networktables.loggednetworkinput import LoggedNetworkInput
+from pykit.telemetry_bridge import BufferedPykitBackend
 
 
 class _ConsoleRecorder:

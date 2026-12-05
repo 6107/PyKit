@@ -38,7 +38,7 @@ The replay flow integrates with Logger:
     → source.update_table(entry) → User Code (sees replayed inputs) → repeat
 """
 
-from lib_6107.pykit.logtable import LogTable
+from pykit.logtable import LogTable
 
 
 class LogReplaySource:
