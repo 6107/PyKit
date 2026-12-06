@@ -423,7 +423,7 @@ the native modules).
 
 **Harness:** `benchmarks/c0_gil_benchmark.py --cycles 200`, same workload as Appendix C (N keys, mixed types, 50 % changing).
 **Host:** Raspberry Pi Compute Module 5 (`pivision`), 4× Cortex-A76, 4 GB, Raspberry Pi OS (Linux 6.18, aarch64),
-CPU governor `ondemand` (1.8 GHz at sample time), CPython 3.14.9 **with the GIL** (pyenv), `uv sync --group dev`,
+CPU governor `ondemand` (1.8 GHz idle reading; see B.6 for the `performance` comparison), CPython 3.14.9 **with the GIL** (pyenv), `uv sync --group dev`,
 RobotPy 2027.0.0a8, sources from commit `d2f2d1e`. Not SystemCore (also a Pi CM5-class SoC, so the closest proxy so far,
 but running a desktop OS image and without the robot's real-time tuning). Raw data: `docs/c0_pi_gil.json` (local only, see below).
 
@@ -535,7 +535,36 @@ where it recovers about the receiver cost (~15–25 % of the period) from the lo
 (drops data) above capacity, where only less Python work (P1-13) or native receivers (P3-1) help. Re-measure on SystemCore
 with `--paced` and the team's real user-code time (`--work-ms`) before committing.
 
-### B.6 Findings and recommendations
+### B.6 CPU governor: `ondemand` vs `performance` (Pi CM5, rerun 2026-12-06)
+
+All four cores were set to `performance` (2.4 GHz, `cpuinfo_max_freq`) with `sudo`, both the micro tests and the paced test
+were rerun with the same harness and settings as above, and the governor was **restored to `ondemand`** afterwards (the
+setting does not persist across a reboot anyway). Raw data: `docs/c0_pi_gil_perf.json`, `docs/c0_pi_paced_perf.json` (local only).
+
+**Micro tests:** every step is within 0–2 % of the `ondemand` run (build 0.996–0.998×, NT4 0.99–1.00×, WPILOG fg 0.98–0.99×);
+the one larger delta (WPILOG background at 500 keys, 0.88×) was due to a single spike in the `ondemand` run. The GIL
+interaction table is identical to within 1 %. Under a continuous benchmark load `ondemand` already boosts to full clock,
+so there is nothing to gain for this workload.
+
+**Paced test (6 ms user code, 20 ms period):**
+
+| Keys | Mode | Overruns (ondemand → performance) | Busy mean ms (ondemand → performance) | Dropped (ondemand → performance) |
+|---|---|---|---|---|
+| 100 | inline | 0 → 0 | 7.60 → 6.72 | – |
+| 100 | threaded | 0 → 0 | 6.15 → 6.45 | 0 → 0 |
+| 500 | inline | 0 → 0 | 8.17 → 9.68 | – |
+| 500 | threaded | 0 → 0 | 8.21 → 8.21 | 0 → 0 |
+| 1000 | inline | 1 → 1 | 13.21 → 13.34 | – |
+| 1000 | threaded | 0 → 0 | 10.33 → 10.44 | 0 → 0 |
+| 2000 | inline | 500 → 500 | 21.41 → 21.75 | – |
+| 2000 | threaded | 60 → 102 | 16.39 → 17.20 | 181 → 211 |
+
+The paced differences are noise, not a governor effect: the simulated user-code time is calibrated to 6 ms at the start of each
+run and differs slightly between runs (the 100- and 500-key inline rows moved in opposite directions), and the over-capacity
+2000-key threaded run varies run to run in how many tables it drops. **No conclusion changes:** the ~1000-key threaded
+benefit, the ≤ 500-key neutrality and the 2000-key overload are all reproduced under `performance`. For the SystemCore comparison,
+record the governor but do not expect it to matter; make the paced harness calibrate user-code time over a longer window (or fix the iteration count) to reduce run-to-run noise.
+### B.7 Findings and recommendations
 
 1. **Table size is the lever.** At ~500 keys logging costs ~19 % of the loop; at ~2000 keys it is ~79 % and
    leaves little room for user code on this class of hardware. Teams should be told this budget explicitly (docs/README).
