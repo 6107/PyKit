@@ -1,6 +1,6 @@
-"""C-0 benchmark: cost of pykit's per-cycle logging pipeline under the GIL.
+"""Logging-pipeline benchmark: cost of pykit's per-cycle logging pipeline under the GIL.
 
-Run:  uv run python benchmarks/c0_gil_benchmark.py [--cycles N] [--json out.json]
+Run:  uv run python benchmarks/logging_pipeline_benchmark.py [--cycles N] [--json out.json]
 
 Measures, per cycle, for several table sizes:
   * building the output table (``LogTable.put``)
@@ -94,7 +94,7 @@ def bench_size(n: int, cycles: int) -> dict[str, dict[str, float]]:
     out["nt4_put_table"] = timed(lambda c: pub.put_table(tables[c]), cycles)
 
     for background in (False, True):
-        tmp = tempfile.mkdtemp(prefix="pykit_c0_")
+        tmp = tempfile.mkdtemp(prefix="pykit_bench_")
         try:
             w = WPILOGWriter(path=tmp)
             w.auto_rename = False
@@ -181,7 +181,7 @@ def bench_paced(n: int, seconds: float, period_ms: float, work_ms: float, thread
     cycles = int(seconds * 1000 / period_ms)
     period = period_ms / 1000.0
     pub = NT4Publisher(act_like_akit=False)
-    tmp = tempfile.mkdtemp(prefix="pykit_c0_")
+    tmp = tempfile.mkdtemp(prefix="pykit_bench_")
     w = WPILOGWriter(path=tmp)
     w.auto_rename = False
     w.start(background=True)
