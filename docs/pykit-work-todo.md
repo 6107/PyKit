@@ -258,7 +258,7 @@ and `TODO.md:108-115` leave a bounded handoff queue unimplemented); CMake alread
 
 | Phase | Deliverable (C++ in `include/cpy6107/...`, `src/...`, one binding block in `bindings/module.cpp`) | Why | Effort |
 |---|---|---|---|
-| C-0 | ✅ **Pi CM5 run done (Appendix B)**, Windows 11 run historical (Appendix C); SystemCore re-run and a paced-loop mode still needed. Microbenchmark harness on SystemCore/roboRIO-class hardware: time `LogTable.clone`, `put_table` per receiver, `LoggedDriverStation.save_to_log`, `LoggedSystemStats` per cycle, GIL hold time | Decide whether C-2/C-3 are needed; the existing `Logger/*MS` keys give the baseline | S |
+| C-0 | ✅ **Pi CM5 run done (Appendix B)**, Windows 11 run historical (Appendix C); SystemCore re-run still needed (paced-loop mode now exists, Appendix B.5). Microbenchmark harness on SystemCore/roboRIO-class hardware: time `LogTable.clone`, `put_table` per receiver, `LoggedDriverStation.save_to_log`, `LoggedSystemStats` per cycle, GIL hold time | Decide whether C-2/C-3 are needed; the existing `Logger/*MS` keys give the baseline | S |
 | C-1 | `cpy6107.alerts.get_alerts()` wrapping `WPI_GetAlerts` (grouped/sorted like AKit `alert_reader.cc`, generation counter to skip unchanged cycles) | Only way to log WPILib built-in alerts; no RobotPy equivalent | M |
 | C-2 | `LogReceiverQueue`: bounded (default 2000) MPSC queue of typed entry batches + `std::jthread` + sinks (`DataLogSink` via `wpi::log::DataLog`, `NtSink`); drop-oldest for NT, lossless + `Logger/Dropped` for WPILOG, **block in replay**; warning/fault state getters; drain+join in `end()`; per-sink timing | C++ analogue of AKit `ReceiverThread` without GIL cost | L–XL |
 | C-3 | `Conduit`-style `capture()` (DS/joysticks → packed buffer; system stats; PDP), feeding existing `LoggedDriverStation`/`LoggedSystemStats` | Cuts per-cycle Python/HAL call count | M–L |
@@ -297,7 +297,7 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P1-6 | ✅ **Done** — new NT topics and the timestamp topic get `mutable=false` (via `set_property`, not `generic_publish_ex`) | AKit `7e18b9b8` | P1 | Py | XS |
 | P1-7 | ✅ **Done** — `LogTable.put`: Enum → name, Enum list → string array, 2D lists → `key/length` + `key/<i>`; getters `get_enum`, `get_enum_array`, `get_2d_array`. **Behavior change:** `IntEnum`/str-enums are now logged by name instead of value | AKit `v26.0.2` | P1 | Py | M |
 | P1-8 | ✅ **Done** — `_faultalert.FaultAlert` (`wpiutil.Alert`); `Logger.get_console_fault()` / `get_output_queue_fault()` (AKit's receiver-queue fault mapped to the output queue, as pykit has no receiver queue) with alerts; `WPILOGWriter.get_failed_fault()` + alert. Tests `test_logger_faults.py` | AKit `00ce6d00` | P1 | Py | S–M |
-| P2-1 | Receiver queue + receiver thread (Python): bounded queue, warning/fault alerts, `Logger/DataReceivers/QueuedCycles` + per-receiver MS, replay-blocks, drain/join in `end()`. ****C-0 results (Appendices B, C): inline receivers cost ~0.9 µs/key (Windows) to ~1.6 µs/key (Pi); a 2nd Python thread hurt on Windows and was neutral on the Pi (no paced loop) — optional; add a paced-loop test before building.** Under the GIL this only decouples blocking I/O (NT publish, file writes); it does not parallelise serialization** — build only after C-0 shows inline receivers hurt loop time, and prefer C-2 if CPU-bound | AKit `93ef5c6f`, `d100dc49` | P2 (gated on C-0 benchmark) | Py | M–L |
+| P2-1 | Receiver queue + receiver thread (Python): bounded queue, warning/fault alerts, `Logger/DataReceivers/QueuedCycles` + per-receiver MS, replay-blocks, drain/join in `end()`. ****C-0 results (Appendices B, C): inline receivers cost ~0.9 µs/key (Windows) to ~1.6 µs/key (Pi); a 2nd Python thread hurt on Windows but, in the paced-loop test on the Pi (B.5), recovered the receiver cost for ~700–1500-key tables — build opt-in with drop-with-alert; useless below ~500 keys and lossy above capacity.** Under the GIL this only decouples blocking I/O (NT publish, file writes); it does not parallelise serialization** — build only after C-0 shows inline receivers hurt loop time, and prefer C-2 if CPU-bound | AKit `93ef5c6f`, `d100dc49` | P2 (gated on C-0 benchmark) | Py | M–L |
 | P2-2 | WPILib built-in alert capture via cpy6107 `get_alerts()` (C-1) + `/RealOutputs/Alerts` merge | AKit `8158f1f0` | P2 | **C++ + Py** | M (+S pykit glue) |
 | P2-3 | Lazy `record_output` (supplier) and `run_every_n` | AKit `v26.0.2` | P2 | Py | S |
 | P2-4 | Radio logger (thread + HTTP, Ethernet-IP fallback) | AKit `704fb92` | P2 | Py | S |
@@ -488,19 +488,67 @@ this result does *not* rule out a latency benefit from P2-1 on Linux; it must be
 - Pi is far more repeatable (low jitter) than the desktop, which is good for a deterministic loop.
 - Windows showed the receiver thread hurting the main thread; Linux did not. Do not generalise either result to the robot controller without a paced-loop test.
 
-### B.5 Findings and recommendations
+### B.5 Paced-loop test (added 2026-12-06)
+
+**Method:** `c0_gil_benchmark.py --paced` (defaults: 20 ms period, 6 ms simulated user code, 10 s per run = 500 cycles). Each
+cycle: user work → build an N-key table → either (**inline**) `NT4Publisher.put_table` + background `WPILOGWriter.put_table` on the
+loop thread, or (**threaded**) put the table on a bounded queue (50, drop-on-full) drained by a receiver thread running the same two
+receivers; then sleep to an absolute deadline. *Busy* = time the loop thread spent working per cycle; *overrun* = work finished after
+its deadline. Raw data: `docs/c0_pi_paced.json` and `docs/c0_win_paced.json` (local only, same exclusion as above).
+
+**Raspberry Pi CM5, CPython 3.14.9 (GIL):**
+
+| Keys | Mode | Overruns | Busy mean / p99 / max (ms) | Tables dropped | Max queue |
+|---|---|---|---|---|---|
+| 100 | inline | 0 / 500 | 7.60 / 8.57 / 8.90 | – | – |
+| 100 | threaded | 0 / 500 | 6.15 / 7.07 / 7.44 | 0 | 1 |
+| 500 | inline | 0 / 500 | 8.17 / 10.22 / 17.60 | – | – |
+| 500 | threaded | 0 / 500 | 8.21 / 10.27 / 10.76 | 0 | 1 |
+| 1000 | inline | 1 / 500 | 13.21 / 16.47 / 23.56 | – | – |
+| 1000 | threaded | 0 / 500 | 10.33 / 10.39 / 10.89 | 0 | 1 |
+| 2000 | inline | **500 / 500** | 21.41 / 23.14 / 42.60 | – | – |
+| 2000 | threaded | 60 / 500 | 16.39 / 22.14 / 67.49 | **181** (36 %) | 50 (full) |
+
+**Reading the Pi results:**
+
+- Up to ~1000 keys (6 ms of user code) the Pi **inline path fits the 20 ms period** (one 3.6 ms wake-up stall in 500 cycles).
+- A receiver thread **does help the loop thread when there is idle time**: at 1000 keys busy time drops 13.2 → 10.3 ms, the
+  p99 from 16.5 → 10.4 ms and the one overrun disappears, with no tables dropped. The receivers ran entirely in the sleep
+  gap (GIL released in `sleep`), which is exactly what the saturated benchmark in B.2 could not show. Gain ≈ the receiver cost
+  (~3 ms at 1000 keys), not more; build cost stays on the loop thread.
+- At 100–500 keys the benefit is small or nil (≤ 1.5 ms, no overruns either way).
+- At **2000 keys the system is over capacity** (6 ms user + 9 ms build + 7 ms receivers ≈ 22 ms of GIL-held Python per 20 ms):
+  inline overruns every cycle and falls steadily behind (the wake-late figures in the JSON are accumulated lag); threaded keeps
+  the loop thread near its period (mean busy 16.4 ms, 12 % overruns) but the receiver thread cannot keep up, so the queue is full
+  and **36 % of tables are dropped** from NT and the log. Threading trades a missed loop deadline for lost log data; it
+  does not create capacity.
+- The threaded result needs P2-1's safety parts (bounded queue, drop-count alert such as `Logger/DataReceivers/QueuedCycles` and an
+  overflow fault) to be acceptable.
+
+**Windows 11 desktop (for reference; not a reliable measurement):** 3–13 % overruns appeared at *every* size, even 100 keys with
+~10 ms busy time, with p99 busy ≈ 24–31 ms — OS scheduling stalls on a non-real-time desktop, not logging cost. Threaded mode
+was worse than inline (more overruns, receiver backlog up to 42 tables, wake-late p99 up to 99 ms), consistent with Appendix C. Raw data
+is saved but should not be used for sizing.
+
+**Conclusion for P2-1:** worthwhile **for mid-size tables on Linux-class targets** (≈ 700–1500 keys at ~6 ms of user code),
+where it recovers about the receiver cost (~15–25 % of the period) from the loop thread; useless below ~500 keys and harmful
+(drops data) above capacity, where only less Python work (P1-13) or native receivers (P3-1) help. Re-measure on SystemCore
+with `--paced` and the team's real user-code time (`--work-ms`) before committing.
+
+### B.6 Findings and recommendations
 
 1. **Table size is the lever.** At ~500 keys logging costs ~19 % of the loop; at ~2000 keys it is ~79 % and
    leaves little room for user code on this class of hardware. Teams should be told this budget explicitly (docs/README).
 2. **P1-13 (cheaper `LogTable.put` / `LogValue` build) is now the top performance item**: build is 57 % of the total at 2000
    keys and cannot be moved off-thread. Target ≥ 2× fewer µs/key.
-3. **P2-1 (receiver thread) stays optional but gets a concrete test**: add a paced-loop mode (`--period-ms 20`) to the harness
-   and compare loop overrun counts inline vs threaded on the Pi. Build it only if inline logging causes overruns at the team's real table size.
+3. **P2-1 (receiver thread) is now justified, scoped, and measured (B.5):** it recovers the receiver cost in the idle part of the
+   period for ~700–1500-key tables. Build it with drop-with-alert semantics, make it **opt-in** (default inline), and keep the paced-loop mode as its regression benchmark.
 4. **P3-1 / C-2 (native receivers in `cpy6107`)**: the data supports it for large tables (≥ ~1500 keys): receivers
    are 40 % of the cost and are the only part that could be both off the GIL and off the main thread. Native `put`
    (C-1/C-3) would address the other 57 %. Decide after P1-13 is measured.
 5. **Operational guidance now**: keep `WPILOGWriter(background=True)`; log big objects at reduced rate; target < 1000 keys/cycle on this hardware class.
-6. **Harness follow-ups**: paced-loop mode, on actual SystemCore, governor set to `performance`, and a `put_many` comparison after P1-13.
+6. **Harness follow-ups**: run on SystemCore (`--paced` and the micro tests), governor set to `performance`, a `put_many` comparison after P1-13, and
+   a paced mode that sweeps `--work-ms` (user-code time is the main unknown).
 
 ---
 
