@@ -425,7 +425,18 @@ the native modules).
 **Host:** Raspberry Pi Compute Module 5 (`pivision`), 4× Cortex-A76, 4 GB, Raspberry Pi OS (Linux 6.18, aarch64),
 CPU governor `ondemand` (1.8 GHz at sample time), CPython 3.14.9 **with the GIL** (pyenv), `uv sync --group dev`,
 RobotPy 2027.0.0a8, sources from commit `d2f2d1e`. Not SystemCore (also a Pi CM5-class SoC, so the closest proxy so far,
-but running a desktop OS image and without the robot's real-time tuning). Raw data: `/tmp/c0_pi_gil.json` on the Pi (not committed).
+but running a desktop OS image and without the robot's real-time tuning). Raw data: `docs/c0_pi_gil.json` (local only, see below).
+
+**Raw data and re-run procedure (for the SystemCore comparison).** `docs/c0_pi_gil.json` holds the full Pi results
+(python version, `gil_enabled`, cycles, per-size mean/p50/p99/max for each step, and the GIL-interaction numbers). It is
+deliberately **not committed**: it is excluded through the local `.git/info/exclude` (`docs/c0_*.json`), so it exists
+only on this machine and must be copied manually if the checkout is moved. To compare against a SystemCore:
+
+1. Copy the repo (e.g. `git archive HEAD`) to the target, `uv sync --group dev` with the GIL build of CPython 3.14.
+2. Run `PYTHONPATH=src uv run --no-sync python benchmarks/c0_gil_benchmark.py --cycles 200 --json c0_systemcore_gil.json`
+   (same harness commit `d2f2d1e` or later, same `--cycles`; note the CPU governor and any load).
+3. Save it as `docs/c0_systemcore_gil.json` (also local-only via the same exclude pattern) and diff the `sizes.<N>.<step>.mean_ms`
+   and `gil.<N>` values against `c0_pi_gil.json`; add the table as a new appendix.
 
 ### B.1 Per-cycle cost (mean ms; Windows 11 from Appendix C in brackets)
 
