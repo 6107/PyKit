@@ -258,7 +258,7 @@ and `TODO.md:108-115` leave a bounded handoff queue unimplemented); CMake alread
 
 | Phase | Deliverable (C++ in `include/cpy6107/...`, `src/...`, one binding block in `bindings/module.cpp`) | Why | Effort |
 |---|---|---|---|
-| C-0 | ✅ **Desktop run done (Appendix B)**; on-robot re-run still needed. Microbenchmark harness on SystemCore/roboRIO-class hardware: time `LogTable.clone`, `put_table` per receiver, `LoggedDriverStation.save_to_log`, `LoggedSystemStats` per cycle, GIL hold time | Decide whether C-2/C-3 are needed; the existing `Logger/*MS` keys give the baseline | S |
+| C-0 | ✅ **Pi CM5 run done (Appendix B)**, Windows 11 run historical (Appendix C); SystemCore re-run and a paced-loop mode still needed. Microbenchmark harness on SystemCore/roboRIO-class hardware: time `LogTable.clone`, `put_table` per receiver, `LoggedDriverStation.save_to_log`, `LoggedSystemStats` per cycle, GIL hold time | Decide whether C-2/C-3 are needed; the existing `Logger/*MS` keys give the baseline | S |
 | C-1 | `cpy6107.alerts.get_alerts()` wrapping `WPI_GetAlerts` (grouped/sorted like AKit `alert_reader.cc`, generation counter to skip unchanged cycles) | Only way to log WPILib built-in alerts; no RobotPy equivalent | M |
 | C-2 | `LogReceiverQueue`: bounded (default 2000) MPSC queue of typed entry batches + `std::jthread` + sinks (`DataLogSink` via `wpi::log::DataLog`, `NtSink`); drop-oldest for NT, lossless + `Logger/Dropped` for WPILOG, **block in replay**; warning/fault state getters; drain+join in `end()`; per-sink timing | C++ analogue of AKit `ReceiverThread` without GIL cost | L–XL |
 | C-3 | `Conduit`-style `capture()` (DS/joysticks → packed buffer; system stats; PDP), feeding existing `LoggedDriverStation`/`LoggedSystemStats` | Cuts per-cycle Python/HAL call count | M–L |
@@ -286,7 +286,7 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P0-5 | ✅ **Done** — **Commit & CI hygiene**: work committed; upstream `check.yml`/`package.yml` replaced by `ci.yml` (pytest + branch coverage + HTML artifact + `--cov-fail-under=65`, build job); `AGENTS.md` refreshed. Follow-ups: raise ratchet to 90; adapt `release.yml` (still Python 3.13/upstream); add ruff `code-quality.yml` (existing findings now fixed: `ruff check src tests` is clean; test-idiom rules ignored via `per-file-ignores`) | internal | P0 | Py | S |
 | P1-10 | ✅ **Done** — **Coverage uplift** (Appendix A): 72.8% → 97.7% line, 59.2% → 93.5% branch; 697 tests | internal | P1 | Py | L |
 | P1-11 | ✅ **Done** — **`NT4Publisher` hygiene**: per-instance `last_table`/`publishers`/`units` now created in `__init__` (regression test added); debug `print` removed | internal | P1 | Py | XS |
-| P1-13 | **New (from C-0)**: reduce `LogTable.put` / `LogValue` build cost (~2 µs/key); optional `put_many`; bench with `benchmarks/c0_gil_benchmark.py` | Appendix B | P1 | Py | S–M |
+| P1-13 | **New (from C-0)**: reduce `LogTable.put` / `LogValue` build cost (~2 µs/key on PC, ~4.5 µs/key on Pi); optional `put_many`; bench with `benchmarks/c0_gil_benchmark.py` | Appendix B | P1 | Py | S–M |
 | P1-12 | ✅ **Done** — **Legacy API decision**: added `Logger` (14 names) and `LoggedRobot` (3 names) camelCase aliases with parametrized tests; AGENTS.md updated. `warn_deprecated` remains a deliberate no-op | internal | P1 | Py | S |
 | P1-9 | ✅ **Done** — **Mechanism2d parity**: `Root2d` now subclasses `Object2d` (inherits `append`/`update`/`close`/`generate3d_mechanism`), adds `get_position`/`get_x`/`get_y`, `set_position(Translation2d)`, `get_object2d_range`/`get_angle` (0), optional-seed `generate3d_mechanism`; `Object2d` is abstract (`get_object2d_range`/`get_angle`) and a `TelemetryLoggable` (`log_to`); `RLock` on `Object2d`/`Root2d`. **Wire-key fix:** AKit logs root `position` as `double[2]`; pykit now logs `position` and keeps `x`/`y` for older readers. Not done: locking in `Ligament2d` setters; `Distance`/`Angle` unit overloads | AKit `mechanism/*` | P1 | Py | S |
 | P1-1 | ✅ **Done** — `pykit.logfileutil`: `add_path_suffix`, `find_replay_log` (+ `_env_var` / `_advantage_scope` / `_user`), `AKIT_LOG_PATH`; tests `tests/test_logfileutil.py`. Not done: wiring `_sim` suffix into `WPILOGWriter` | AKit `2baccba8`, `ed3896e0` | P1 | Py | S |
@@ -297,7 +297,7 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P1-6 | ✅ **Done** — new NT topics and the timestamp topic get `mutable=false` (via `set_property`, not `generic_publish_ex`) | AKit `7e18b9b8` | P1 | Py | XS |
 | P1-7 | ✅ **Done** — `LogTable.put`: Enum → name, Enum list → string array, 2D lists → `key/length` + `key/<i>`; getters `get_enum`, `get_enum_array`, `get_2d_array`. **Behavior change:** `IntEnum`/str-enums are now logged by name instead of value | AKit `v26.0.2` | P1 | Py | M |
 | P1-8 | ✅ **Done** — `_faultalert.FaultAlert` (`wpiutil.Alert`); `Logger.get_console_fault()` / `get_output_queue_fault()` (AKit's receiver-queue fault mapped to the output queue, as pykit has no receiver queue) with alerts; `WPILOGWriter.get_failed_fault()` + alert. Tests `test_logger_faults.py` | AKit `00ce6d00` | P1 | Py | S–M |
-| P2-1 | Receiver queue + receiver thread (Python): bounded queue, warning/fault alerts, `Logger/DataReceivers/QueuedCycles` + per-receiver MS, replay-blocks, drain/join in `end()`. ****C-0 result (Appendix B): inline receivers cost ~0.9 µs/key, a second Python thread was slower than inline — downgraded to optional, safety-only.** Under the GIL this only decouples blocking I/O (NT publish, file writes); it does not parallelise serialization** — build only after C-0 shows inline receivers hurt loop time, and prefer C-2 if CPU-bound | AKit `93ef5c6f`, `d100dc49` | P2 (gated on C-0 benchmark) | Py | M–L |
+| P2-1 | Receiver queue + receiver thread (Python): bounded queue, warning/fault alerts, `Logger/DataReceivers/QueuedCycles` + per-receiver MS, replay-blocks, drain/join in `end()`. ****C-0 results (Appendices B, C): inline receivers cost ~0.9 µs/key (Windows) to ~1.6 µs/key (Pi); a 2nd Python thread hurt on Windows and was neutral on the Pi (no paced loop) — optional; add a paced-loop test before building.** Under the GIL this only decouples blocking I/O (NT publish, file writes); it does not parallelise serialization** — build only after C-0 shows inline receivers hurt loop time, and prefer C-2 if CPU-bound | AKit `93ef5c6f`, `d100dc49` | P2 (gated on C-0 benchmark) | Py | M–L |
 | P2-2 | WPILib built-in alert capture via cpy6107 `get_alerts()` (C-1) + `/RealOutputs/Alerts` merge | AKit `8158f1f0` | P2 | **C++ + Py** | M (+S pykit glue) |
 | P2-3 | Lazy `record_output` (supplier) and `run_every_n` | AKit `v26.0.2` | P2 | Py | S |
 | P2-4 | Radio logger (thread + HTTP, Ethernet-IP fallback) | AKit `704fb92` | P2 | Py | S |
@@ -305,7 +305,7 @@ optional/defer. "Where": **Py** pykit only, **C++** cpy6107 involvement, **Both*
 | P2-6 | SystemCore `LoggedSystemStats` schema (faults, network, CAN, IMU) | AKit `e64a9023` et al. | P2 (blocked on RobotPy 2027 HAL surface; Conduit C-3 may supply it) | Both | M–L |
 | P2-7 | Vendor log capture (thread tailing hoot/etc., byte-capped queue, rename with match log, `Logger/VendorLogMS`) | AKit #305 | P2 | Py (C++ optional) | M |
 | P2-8 | Decide hard vs optional `cpy6107` dependency (+ pure-Python fallback loop) | internal | P2 | Both | S–M |
-| P3-1 | **C-0 done (Appendix B): table build (~2 µs/key) dominates; gate on an on-robot re-run.** Receiver/Conduit moved into cpy6107 (C-2, C-3) — **raised in importance by the GIL-only assumption**: it is the only route to real parallelism; decide right after C-0 | AKit Conduit/ReceiverThread | P3→P2 if C-0 shows CPU-bound receivers | C++ | L–XL |
+| P3-1 | **C-0 done (Appendix B, Pi): table build (~4.5 µs/key) dominates; full logging is ~79 % of the loop at 2000 keys; decide after P1-13 and a SystemCore re-run.** Receiver/Conduit moved into cpy6107 (C-2, C-3) — **raised in importance by the GIL-only assumption**: it is the only route to real parallelism; decide right after C-0 | AKit Conduit/ReceiverThread | P3→P2 if C-0 shows CPU-bound receivers | C++ | L–XL |
 | P3-2 | WPILOGXZ **writer** (compress on rotate/end first; streaming only if needed) | AKit #303 | P3 | Py/C++ | S–M / L |
 | P3-3 | `LoggedOpModeRobot` analog (needs OpMode lifecycle in cpy6107) | AKit #283 | P3 (beta-dependent) | Both | L |
 | P3-4 | RLOG server | AKit `rlog` | P3 | Py | L |
@@ -419,7 +419,81 @@ the native modules).
 | 2026-12-04 (after P1-3…P1-9) | 759 passed | 98.1 | 94.1 | 97.2 | new `version`, `_faultalert`, `usbdriveutil`; Mechanism2d root/object parity; lowest: `autolog` 87%, `nt4Publisher` 89%, `_compat` 91% |
 | 2026-12-04 (after P1 leftovers) | 770 passed | ~98 (combined) | — | — | `autolog` 94%, `nt4Publisher` 99%, `wpilogwriter` 99%; lowest now `Ligament2d` 93%, `autolog` 94% |
 
-## Appendix B — C-0 GIL benchmark (run 2026-12-04)
+## Appendix B — C-0 GIL benchmark on Raspberry Pi CM5 (run 2026-12-06)
+
+**Harness:** `benchmarks/c0_gil_benchmark.py --cycles 200`, same workload as Appendix C (N keys, mixed types, 50 % changing).
+**Host:** Raspberry Pi Compute Module 5 (`pivision`), 4× Cortex-A76, 4 GB, Raspberry Pi OS (Linux 6.18, aarch64),
+CPU governor `ondemand` (1.8 GHz at sample time), CPython 3.14.9 **with the GIL** (pyenv), `uv sync --group dev`,
+RobotPy 2027.0.0a8, sources from commit `d2f2d1e`. Not SystemCore (also a Pi CM5-class SoC, so the closest proxy so far,
+but running a desktop OS image and without the robot's real-time tuning). Raw data: `/tmp/c0_pi_gil.json` on the Pi (not committed).
+
+### B.1 Per-cycle cost (mean ms; Windows 11 from Appendix C in brackets)
+
+| Step | 100 keys | 500 keys | 2000 keys |
+|---|---|---|---|
+| Build table (`LogTable.put` × N) | 0.43 [0.22] | 2.14 [1.44] | 8.99 [4.28] |
+| `LogTable.clone` (per receiver) | 0.009 [0.005] | 0.04 [0.03] | 0.18 [0.10] |
+| `NT4Publisher.put_table` | 0.15 [0.10] | 0.75 [0.45] | 3.16 [1.71] |
+| `WPILOGWriter.put_table`, foreground | 0.16 [0.10] | 0.81 [0.50] | 3.40 [1.93] |
+| `WPILOGWriter.put_table`, background | 0.16 [0.11] | 0.92 [0.50] | 3.47 [2.18] |
+| **Full logging path** (build + clone×2 + NT4 + WPILOG bg) | **0.76 ms (4 %)** | **3.8 ms (19 %)** | **15.8 ms (79 %)** |
+
+Percentages are of the 20 ms loop budget. Unit costs on the Pi: ~4.5 µs/key to build and ~1.6 µs/key per receiver, i.e.
+about **1.5–2.1× slower than the Windows desktop**. Pi samples are very tight (p99 within ~3 % of mean) except for rare
+outliers (one 27 ms build at 2000 keys and a 4.5 ms background-writer spike at 500 keys — GC or governor ramp-up).
+
+### B.2 GIL interaction (pure-Python "robot" work of ~3.7 ms per cycle)
+
+| Keys | Work alone | Work + receiver inline | Main thread with receiver in 2nd thread | Total wall (threaded) |
+|---|---|---|---|---|
+| 100 | 3.72 | 3.89 | 3.75 | 3.90 |
+| 500 | 3.72 | 4.54 | 3.72 | 4.51 |
+| 2000 | 3.72 | 7.07 | 3.73 | 7.05 |
+
+Unlike Windows, on Linux the main thread was **not slowed** by the receiver thread, but the receiver made progress only
+when the main thread released the GIL, so total wall time equals the inline total. The benchmark's main thread never
+sleeps, which a real 20 ms loop does. In a real loop that idle time would be available to a receiver thread, so
+this result does *not* rule out a latency benefit from P2-1 on Linux; it must be re-measured with a paced loop
+(sleep to a 20 ms period) before deciding.
+
+### B.3 Free-threaded CPython (3.14t) — what could and could not be measured
+
+- `3.14.9t` is installed (pyenv), but **pykit cannot run on it today**: `pyntcore==2027.0.0a8` ships no `cp314t` wheel
+  (and no sdist), so `uv sync` fails. Other RobotPy packages likely have the same gap. This reinforces the GIL-only assumption.
+- Stdlib-only thread-scaling probe on the Pi (pure-Python arithmetic, N threads each doing the same work):
+
+| Build | 1 thread | 2 threads | 4 threads |
+|---|---|---|---|
+| 3.14.9 (GIL) | 73 ms | 146 ms | 292 ms (serialised, no scaling) |
+| 3.14.9t (free-threaded) | 91 ms | 91 ms | 92 ms (full 4-core scaling) |
+
+  Free-threading costs ~25 % single-thread speed here but would give true parallelism, so a receiver thread would
+  genuinely help *if* the RobotPy stack and vendor libraries supported it. Revisit when `cp314t` wheels exist.
+
+### B.4 Comparison with Windows 11 (Appendix C)
+
+- The Pi is ~1.5–2.1× slower per key across every step; the ratios between steps are the same (build ≈ 2.8× one receiver),
+  so conclusions about *where* time goes transfer.
+- Pi is far more repeatable (low jitter) than the desktop, which is good for a deterministic loop.
+- Windows showed the receiver thread hurting the main thread; Linux did not. Do not generalise either result to the robot controller without a paced-loop test.
+
+### B.5 Findings and recommendations
+
+1. **Table size is the lever.** At ~500 keys logging costs ~19 % of the loop; at ~2000 keys it is ~79 % and
+   leaves little room for user code on this class of hardware. Teams should be told this budget explicitly (docs/README).
+2. **P1-13 (cheaper `LogTable.put` / `LogValue` build) is now the top performance item**: build is 57 % of the total at 2000
+   keys and cannot be moved off-thread. Target ≥ 2× fewer µs/key.
+3. **P2-1 (receiver thread) stays optional but gets a concrete test**: add a paced-loop mode (`--period-ms 20`) to the harness
+   and compare loop overrun counts inline vs threaded on the Pi. Build it only if inline logging causes overruns at the team's real table size.
+4. **P3-1 / C-2 (native receivers in `cpy6107`)**: the data supports it for large tables (≥ ~1500 keys): receivers
+   are 40 % of the cost and are the only part that could be both off the GIL and off the main thread. Native `put`
+   (C-1/C-3) would address the other 57 %. Decide after P1-13 is measured.
+5. **Operational guidance now**: keep `WPILOGWriter(background=True)`; log big objects at reduced rate; target < 1000 keys/cycle on this hardware class.
+6. **Harness follow-ups**: paced-loop mode, on actual SystemCore, governor set to `performance`, and a `put_many` comparison after P1-13.
+
+---
+
+## Appendix C — C-0 GIL benchmark on Windows 11 (historical, run 2026-12-04)
 
 **Harness:** `benchmarks/c0_gil_benchmark.py` (`uv run python benchmarks/c0_gil_benchmark.py --cycles 200`).
 **Host:** Windows dev PC, CPython 3.14.4 with the GIL, in-process NT instance with no clients, `WPILOGWriter` to a temp folder.
@@ -427,7 +501,7 @@ the native modules).
 lower bound; ratios and the shape of the result are what carry over. Re-run on the robot controller before final sizing.
 **Workload:** N keys, mixed types (40 % double, 15 % int, 10 % bool, 10 % str, 25 % double arrays), 50 % of values changing per cycle.
 
-### B.1 Per-cycle cost (mean ms, 200 cycles; p99 in parentheses for 2000 keys)
+### C.1 Per-cycle cost (mean ms, 200 cycles; p99 in parentheses for 2000 keys)
 
 | Step | 100 keys | 500 keys | 2000 keys |
 |---|---|---|---|
@@ -441,7 +515,7 @@ Cost is linear at about 2 µs/key to build and 0.85–1.1 µs/key per receiver. 
 clones ≈ 8.3 ms on this PC, which is ~40 % of the 20 ms budget. On hardware 3–5× slower the same table would not
 fit in a cycle, which is the real risk.
 
-### B.2 GIL interaction (robot-loop stand-in of ~1.8 ms of pure-Python work per cycle)
+### C.2 GIL interaction (robot-loop stand-in of ~1.8 ms of pure-Python work per cycle)
 
 | Keys | Work alone | Work + receiver inline | Work with receiver in a 2nd Python thread (main thread) | Same, total wall |
 |---|---|---|---|---|
@@ -454,7 +528,7 @@ wall time is worse than doing the work inline. `NT4Publisher.put_table` and `WPI
 by Python-side iteration, value conversion and dict/LogValue handling, which holds the GIL; only the final native
 call (`DataLog` append / NT `set_*`) can release it, and that is a small fraction.
 
-### B.3 Findings
+### C.3 Findings
 
 1. **The `WPILOGWriter` background mode is already off-GIL for disk I/O** (`DataLogBackgroundWriter` is native), so
    its `put_table` cost is just serialization; there is no blocking I/O left to hide, and foreground vs background
@@ -463,13 +537,13 @@ call (`DataLog` append / NT `set_*`) can release it, and that is a small fractio
    caller-side and cannot be moved to a receiver thread. Reducing it means fewer or cheaper `put` calls (cached
    key prefixes, avoiding per-cycle `LogValue` re-wrapping, a batched or native `put_many`), not threading.
 3. **A pure-Python receiver thread (P2-1) does not improve loop time under the GIL**: it adds contention and
-   (B.2) was slower than inline. Its only justification is isolating *blocking* I/O (e.g. a stalled NT write or
+   (C.2) was slower than inline. Its only justification is isolating *blocking* I/O (e.g. a stalled NT write or
    a USB-stick `DataLogWriter` in foreground mode) and AKit-style `QueuedCycles` / overflow alerts.
 4. Real parallelism requires the work to leave Python: either the receiver (serialization + NT/WPILOG calls) in
    `cpy6107` (C-2), or the table build itself (a native `put` path, C-1/C-3). The per-key numbers above are the
    budget a native path would have to beat.
 
-### B.4 Recommendations
+### C.4 Recommendations
 
 | Action | Decision |
 |---|---|
