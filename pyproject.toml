@@ -22,7 +22,7 @@ dependencies = [
     "robotpy-wpiutil >= 2027.0.0a8",
     "wpilib          >= 2027.0.0a8",
     "robotpy-hal     >= 2027.0.0a8",
-    "cpy6107         >= 2027.0.0a8.post14",
+    "cpy6107         >= 2027.0.0a8.post16",
 ]
 
 classifiers = [
