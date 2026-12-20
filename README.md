@@ -1,4 +1,8 @@
-# PyKit
+# PyKit-6107
+
+[![CI](https://github.com/6107/pykit/actions/workflows/ci.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/ci.yml)
+[![Code Quality](https://github.com/6107/pykit/actions/workflows/code-quality.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/code-quality.yml)
+
 
 This current check-in has not been tested by itself or on a robot. It has been tested in
 the lib_6107 project (see below) and the changes have been ported to this project. I will
