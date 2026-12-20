@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "pykit-6107"
-version = "2027.0.0.0a8"
+version = "2027.0.0.0a8.post1"
 requires-python = ">=3.14"
 description = "A logging, telemetry, and replay framework for FRC robots running python"
 readme = "README.md"
@@ -46,6 +46,7 @@ dev = [
     "ruff        >= 0.15.16",
     "ty          >= 0.0.48",
     "coverage    >= 7.14.1",
+    "commitizen  >= 3.0.2",
     # Following are for the C++ portions of pykit
     "cmake       >= 3.28",
     "nanobind    >= 2.4.0",
@@ -107,3 +108,11 @@ ignore = [
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "2027.0.0.0a8.post1"
+tag_format = "v$version"
+version_files = ["pyproject.toml:^version"]
+update_changelog_on_bump = true
+changelog_file = "CHANGELOG.md"

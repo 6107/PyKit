@@ -29,6 +29,10 @@ def check(tag: str | None) -> list[str]:
     if tag is not None and tag != f"v{version}":
         errors.append(f"tag {tag!r} does not match version {version!r} (expected v{version})")
 
+    cz_version = data.get("tool", {}).get("commitizen", {}).get("version")
+    if cz_version != version:
+        errors.append(f"[tool.commitizen] version {cz_version!r} != project version {version!r}")
+
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if not re.search(rf"^## v?{re.escape(version)}(?:[\s\-].*)?$", changelog, re.MULTILINE):
         errors.append(f"CHANGELOG.md has no '## v{version}' section")
