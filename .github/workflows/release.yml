@@ -1,67 +1,133 @@
-name: "Publish"
+# Release: tag vX -> verify + test + build sdist/wheel -> TestPyPI -> PyPI -> GitHub Release.
+# Uses PyPI trusted publishing (OIDC); no tokens are stored in the repository.
+# One-time setup (see docs/RELEASING.md): register this workflow as a trusted publisher on
+# pypi.org and test.pypi.org, and create the `testpypi` and `pypi` GitHub environments.
+name: Release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
-  release:
-    types: [published]
-    tags:
-      - v*
+    inputs:
+      target:
+        description: "Where to publish"
+        type: choice
+        options: [none, testpypi]
+        default: none
+
+permissions:
+  contents: read
 
 jobs:
-  run:
+  verify:
+    name: Verify tag, version and changelog
     runs-on: ubuntu-latest
-    environment:
-      name: pypi
-    permissions: write-all
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-      - name: Install Python 3.13
-        run: uv python install 3.13
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - name: Check release consistency
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: uv run --no-project python scripts/check_release.py "${GITHUB_REF_NAME}"
+      - name: Check version consistency (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: uv run --no-project python scripts/check_release.py
+
+  test:
+    name: Unit tests (gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --locked --group dev
+      - name: Run unit tests
+        run: uv run python -m pytest
+
+  build:
+    name: Build sdist and wheel
+    needs: [verify, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
       - name: Build
-        run: uv build
-      - name: "Release: Get release info"
-        id: get_release_info
-        if: github.event_name == 'release'
-        uses: bruceadams/get-release@v1.2.3
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - name: Generate Template Projects
+        run: uv build --no-sources
+      - name: Check package metadata
+        run: uvx twine check dist/*
+      - name: Smoke-test the wheel in a clean environment
+        run: |
+          uv venv /tmp/smoke --python 3.14
+          uv pip install --python /tmp/smoke/bin/python --prerelease allow dist/*.whl
+          /tmp/smoke/bin/python -c "import pykit; print(pykit.__version__)"
+      - name: Package template projects
         working-directory: template_projects
         run: |
           chmod +x package_templates.sh
           ./package_templates.sh
-      - name: Upload template project (kitbot_2025)
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
         with:
-          upload_url: ${{ steps.get_release_info.outputs.upload_url }}
-          asset_path: template_projects/generated/kitbot_2025.zip
-          asset_name: PyKit_KitBot2025Template.zip
-          asset_content_type: application/zip
-      - name: Upload template project (diff_drive)
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
         with:
-          upload_url: ${{ steps.get_release_info.outputs.upload_url }}
-          asset_path: template_projects/generated/diff_drive.zip
-          asset_name: PyKit_DifferentialDriveTemplate.zip
-          asset_content_type: application/zip
-      - name: Upload template project (skeleton)
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          name: templates
+          path: template_projects/generated/*.zip
+          if-no-files-found: error
+
+  testpypi:
+    needs: build
+    if: github.event_name == 'push' || inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          upload_url: ${{ steps.get_release_info.outputs.upload_url }}
-          asset_path: template_projects/generated/skeleton.zip
-          asset_name: PyKit_SkeletonTemplate.zip
-          asset_content_type: application/zip
-      - name: Publish
-        run: uv publish
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  pypi:
+    needs: testpypi
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create GitHub Release
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: templates, path: templates }
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv templates/kitbot_2025.zip templates/PyKit_KitBot2025Template.zip
+          mv templates/diff_drive.zip templates/PyKit_DifferentialDriveTemplate.zip
+          mv templates/skeleton.zip templates/PyKit_SkeletonTemplate.zip
+          PRE=""
+          if [[ "${GITHUB_REF_NAME}" =~ (a|b|rc)[0-9]+$ ]]; then PRE="--prerelease"; fi
+          gh release create "${GITHUB_REF_NAME}" dist/* templates/*.zip \
+            --title "${GITHUB_REF_NAME}" --generate-notes $PRE

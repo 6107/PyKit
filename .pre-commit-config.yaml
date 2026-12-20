@@ -1,0 +1,35 @@
+# Install locally with: uv run pre-commit install   (pre-commit is not a project dependency; use `uvx pre-commit`)
+# Run against all files: uvx pre-commit run --all-files
+
+exclude: |
+  (?x)^(
+    \.venv.*/|
+    dist/|
+    build/|
+    htmlcov/|
+    \.ruff_cache/|
+    \.pytest_cache/|
+    \.idea/|
+    uv\.lock|
+    AdvantageKit-License\.md|
+    WPILib-License\.md|
+    README_legacy\.md
+  )
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.16
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: mixed-line-ending

@@ -20,6 +20,13 @@ Since the 2026 season, AdvantageKit has been updated with improvement and to pre
 PyKit project has not been updated since 2026, and I have decided to continue to maintain this 
 fork of the project.
 
+Yesterday (12/19/2026) the first 2027 PR in the Westwood pykit was pushed before I got around
+to providing my own PR. I had contacted the author, so hopefully what is here may help. I plan
+to continue this project since I am very focused on minimizing logging overhead and sometime
+after the game release for 2027, I will try and sync up the API should Westwood move to the
+full snake_case calls. When I do, I plan to create a "Differences" section in this document
+to help consumers of either library.
+
 ## lib_6107
 When I did the original fork, I decided for 2027 to create a base python library to help with
 some of the common tasks and objects and it is named [lib_6107](https://github.com/6107/frclib-6107).

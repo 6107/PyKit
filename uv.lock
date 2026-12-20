@@ -273,14 +273,15 @@ wheels = [
 
 [[package]]
 name = "cpy6107"
-version = "2027.0.0a8.post14"
+version = "2027.0.0a8.post16"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "wpilib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/4f/5c753e442d0ad15bbe1122ddc02d652f8d7cdd0063a8339f51c230c7aa5a/cpy6107-2027.0.0a8.post14.tar.gz", hash = "sha256:2d9d15e3e62e0389fc25331bdc947f3176a87414526668b44b1daad8306c7787", size = 30463, upload-time = "2026-11-17T18:43:57.879Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/ae/c9c17ba87edfd970b31f012acbb6ee408508927abfa06d9a86981f5d2544/cpy6107-2027.0.0a8.post16.tar.gz", hash = "sha256:f13c494cc8302fde602cc2fa6fa0b48539496fcb2bb29d1d1d3ae42be602f034", size = 34320, upload-time = "2026-12-07T16:51:12.084Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/b3/c2ea09a156dce1e0c5a88d0b9b1b6650f9da41989d57cac94d5b3cfeb1dd/cpy6107-2027.0.0a8.post14-cp314-cp314-manylinux_2_39_x86_64.manylinux_2_41_x86_64.whl", hash = "sha256:cb2fc6725fd10bbd23470f48f874aca7f8db8540b906d4de5f527d8fbfbd69be", size = 107918, upload-time = "2026-11-17T18:43:56.708Z" },
+    { url = "https://files.pythonhosted.org/packages/64/b1/09f5c0f5c0113ab008ac856775b956dbe99f756131768b657f9d32d963ff/cpy6107-2027.0.0a8.post16-cp314-cp314-manylinux_2_39_x86_64.manylinux_2_41_x86_64.whl", hash = "sha256:2d931b336b1f0343f8adca4ca2fcf89bbfda071f357002187c49b5f0fb49a027", size = 107832, upload-time = "2026-12-07T16:51:09.628Z" },
+    { url = "https://files.pythonhosted.org/packages/29/61/82cad81d9a6bc25b26bf40b9b69c95ec61fc1b33d8dede98f74c82dca0e1/cpy6107-2027.0.0a8.post16-cp315-cp315-manylinux_2_39_x86_64.manylinux_2_41_x86_64.whl", hash = "sha256:33aeebdf19df2bbc9530b111269a172aa453eea5622d88ae81fe998ae20111d7", size = 108078, upload-time = "2026-12-07T16:51:10.911Z" },
 ]
 
 [[package]]
@@ -646,7 +647,7 @@ wheels = [
 ]
 
 [[package]]
-name = "pykit"
+name = "pykit-6107"
 version = "2027.0.0.0a8"
 source = { editable = "." }
 dependencies = [
@@ -682,7 +683,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cpy6107", specifier = ">=2027.0.0a8.post14" },
+    { name = "cpy6107", specifier = ">=2027.0.0a8.post16" },
     { name = "pyntcore", specifier = ">=2027.0.0a8" },
     { name = "robotpy-commands-v2", marker = "extra == 'commands'", specifier = ">=2027.0.0a8" },
     { name = "robotpy-hal", specifier = ">=2027.0.0a8" },
