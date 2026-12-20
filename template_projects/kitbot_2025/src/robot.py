@@ -8,6 +8,7 @@ from pykit.wpilog.wpilogreader import WPILOGReader
 from pykit.networktables.nt4Publisher import NT4Publisher
 from pykit.loggedrobot import LoggedRobot
 from pykit.logger import Logger
+from pykit.logfileutil import add_path_suffix
 
 
 from commands2 import CommandScheduler, Command
@@ -52,12 +53,12 @@ class KitBot2025(LoggedRobot):
             case constants.RobotModes.SIMULATION:
                 Logger.addDataReciever(NT4Publisher(True))
             case constants.RobotModes.REPLAY:
-                self.useTiming = False  # run as fast as possible
+                self.use_timing = False  # run as fast as possible
                 log_path = os.environ["LOG_PATH"]
                 log_path = os.path.abspath(log_path)
                 print(f"Starting log from {log_path}")
                 Logger.setReplaySource(WPILOGReader(log_path))
-                Logger.addDataReciever(WPILOGWriter(log_path[:-7] + "_sim.wpilog"))
+                Logger.addDataReciever(WPILOGWriter(add_path_suffix(log_path, "_sim")))
 
         Logger.start()
 

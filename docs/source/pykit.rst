@@ -13,11 +13,20 @@ Subpackages
    :maxdepth: 4
 
    pykit.inputs
+   pykit.mechanism
    pykit.networktables
    pykit.wpilog
 
 Submodules
 ----------
+
+pykit.alertlogger module
+------------------------
+
+.. automodule:: pykit.alertlogger
+   :members:
+   :show-inheritance:
+   :undoc-members:
 
 pykit.autolog module
 --------------------
@@ -27,10 +36,26 @@ pykit.autolog module
    :show-inheritance:
    :undoc-members:
 
-pykit.logdatareciever module
+pykit.logdatareceiver module
 ----------------------------
 
-.. automodule:: pykit.logdatareciever
+.. automodule:: pykit.logdatareceiver
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+pykit.logtracer module
+----------------------
+
+.. automodule:: pykit.logtracer
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+pykit.LoggedNetworkButton module (requires the optional ``commands`` extra)
+---------------------------------------------------------------------------
+
+.. automodule:: pykit.LoggedNetworkButton
    :members:
    :show-inheritance:
    :undoc-members:
