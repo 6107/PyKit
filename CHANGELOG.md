@@ -9,9 +9,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- cz-countdown-start -->
 
-## v2027.0.0.0a8.post1 - 12/20/2026
+## v2027.0.0.0a8.post2 - 12/20/2026
 
-- Initial release
+### Changed
+
+n/a
+
+### Added
+
+Github action badges
+## v2027.0.0.0a8.post1 - Not Released
 
 ### Changed
 
