@@ -81,12 +81,12 @@ jobs:
         run: |
           chmod +x package_templates.sh
           ./package_templates.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: templates
           path: template_projects/generated/*.zip
