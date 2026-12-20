@@ -1,0 +1,22 @@
+name: Security Scan (Bandit)
+
+on:
+  push:
+    branches: [main, 2027-support]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  bandit:
+    name: Run Bandit Scan
+    runs-on: ubuntu-latest
+    # Advisory until existing findings are triaged; remove to make this a gate.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --locked --group dev
+      - run: uv run bandit -c .bandit -r src/pykit
