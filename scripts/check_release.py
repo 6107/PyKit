@@ -3,7 +3,7 @@
 
 The tag must be ``v<version>`` where ``<version>`` is ``[project].version`` in ``pyproject.toml``.
 
-    python scripts/check_release.py v2027.0.0.0a9
+    python scripts/check_release.py v2027.0.0a9
 """
 
 from __future__ import annotations
