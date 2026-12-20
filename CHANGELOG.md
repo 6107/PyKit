@@ -9,7 +9,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 <!-- cz-countdown-start -->
 
-## v2027.0.0.0a8.post2 - 12/20/2026
+## v2027.0.0a8.post3 - 12/20/2026
+
+### Changed
+
+n/a
+
+### Added
+
+## v2027.0.0a8.post2 - Not Released
 
 ### Changed
 
@@ -18,7 +26,7 @@ n/a
 ### Added
 
 Github action badges
-## v2027.0.0.0a8.post1 - Not Released
+## v2027.0.0a8.post1 - Not Released
 
 ### Changed
 
@@ -29,6 +37,6 @@ n/a
 Everything needed to get where I am at.  See the README.md for more information.
 The Changelog going forward will be kept better since we are approaching kickoff in a few weeks. 
 
-## v2027.0.0.0a8
+## v2027.0.0a8
 
 - Initial changelog; see git history for earlier changes.
