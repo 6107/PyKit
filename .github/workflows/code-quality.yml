@@ -17,7 +17,7 @@ jobs:
     # Advisory until existing findings are cleaned up; remove to make this a gate.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
