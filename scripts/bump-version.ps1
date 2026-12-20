@@ -1,5 +1,5 @@
 # Bump the project version with Commitizen (commit + tag v<version>, CHANGELOG updated).
-# Version scheme: YYYY.MAJOR.MINOR.PATCH with optional PEP 440 suffix (e.g. 2027.0.0.0a9).
+# Version scheme: YYYY.MINOR.PATCH with optional PEP 440 suffix (e.g. 2027.0.0.0a9).
 # Run from an up-to-date, clean 'main' (releases are published only from main).
 # Exit codes: 0 = success, 1 = bump failed, 2 = blocked - needs a decision.
 [CmdletBinding()]
@@ -22,7 +22,7 @@ try {
         exit 2
     }
     if ($Version -notmatch '^\d{4}\.\d+\.\d+\.\d+((a|b|rc)\d+)?(\.post\d+)?$') {
-        Write-Host "ACTION REQUIRED: '$Version' is not YYYY.MAJOR.MINOR.PATCH[aN|bN|rcN][.postN]." -ForegroundColor Yellow
+        Write-Host "ACTION REQUIRED: '$Version' is not YYYY.MINOR.PATCH[aN|bN|rcN][.postN]." -ForegroundColor Yellow
         exit 2
     }
     Write-Host "==> Bumping to $Version (Commitizen)" -ForegroundColor Cyan

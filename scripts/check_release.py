@@ -14,8 +14,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# YYYY.MAJOR.MINOR.PATCH with optional PEP 440 pre/post suffix (a1, b2, rc1, .post3)
-VERSION_FORMAT = re.compile(r"\d{4}\.\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?(?:\.post\d+)?")
+# YYYY.MINOR.PATCH with optional PEP 440 pre/post suffix (a1, b2, rc1, .post3)
+VERSION_FORMAT = re.compile(r"\d{4}\.\d+\.\d+(?:(?:a|b|rc)\d+)?(?:\.post\d+)?")
 
 
 def check(tag: str | None) -> list[str]:
@@ -25,7 +25,7 @@ def check(tag: str | None) -> list[str]:
     errors: list[str] = []
 
     if not VERSION_FORMAT.fullmatch(version):
-        errors.append(f"version {version!r} is not 'YYYY.MAJOR.MINOR.PATCH[aN|bN|rcN][.postN]'")
+        errors.append(f"version {version!r} is not 'YYYY.MINOR.PATCH[aN|bN|rcN][.postN]'")
     if tag is not None and tag != f"v{version}":
         errors.append(f"tag {tag!r} does not match version {version!r} (expected v{version})")
 
