@@ -185,9 +185,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/10/47/c088aa47a4c1e2521328b1db1a2c66746f7fbe923335459b4feab6e50e8c/cmake-4.5.1-py3-none-win_arm64.whl", hash = "sha256:55ab6f654bf2c1f2606ff63c4d8bb2a9dfd1e8a02e584beef3dfb5378b5e1d48", size = 41614383, upload-time = "2026-12-01T04:07:20.626Z" },
 ]
 
-[options]
-prerelease-mode = "allow"
-
 [[package]]
 name = "colorama"
 version = "0.4.6"
