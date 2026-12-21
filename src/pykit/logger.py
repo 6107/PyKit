@@ -56,7 +56,6 @@ from typing import Any
 from telemetry import DiscardTelemetryBackend, TelemetryRegistry
 from wpilib import RobotBase, RobotController
 
-from pykit._compat import resolve_hook
 from pykit._faultalert import FaultAlert
 from pykit.alertlogger import AlertLogger
 from pykit.autolog import AutoLogInputManager, AutoLogOutputManager
@@ -470,10 +469,11 @@ class Logger:
                 )
                 return
             replay = cls.is_replay()
-            new, old = ("from_log", "fromLog") if replay else ("to_log", "toLog")
-            hook = resolve_hook(inputs, new, old)
+            hook = getattr(inputs, "from_log" if replay else "to_log", None)
             if hook is None:
-                raise AttributeError(f"{type(inputs).__name__} must implement {new}(table, key)")
+                raise AttributeError(
+                    f"{type(inputs).__name__} must implement {'from_log' if replay else 'to_log'}(table, key)"
+                )
             hook(cls.entry, key)
 
     @classmethod

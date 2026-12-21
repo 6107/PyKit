@@ -20,12 +20,8 @@ When porting changes from lib_6107:
 
 1. Copy the changed modules from `../lib_6107/src/lib_6107/pykit/` into `src/pykit/`.
 2. **Rewrite imports**: `lib_6107.pykit.*` → `pykit.*` (the package is `pykit` here, not `lib_6107.pykit`).
-3. **Preserve files that only exist here**: `src/pykit/_compat.py`, `src/pykit/_legacy.py`,
-   `src/pykit/logdatareciever.py` (the backward-compatibility shim, see below). Also keep the shim hooks
-   in `logger.py` (e.g. `from pykit._compat import resolve_hook`) when merging — a naive overwrite
-   will drop them.
-4. Port the matching tests from `../lib_6107/tests/pykit/` into `tests/` (also rewriting imports).
-5. Run the test suite (below) before committing.
+3. Port the matching tests from `../lib_6107/tests/pykit/` into `tests/` (also rewriting imports).
+4. Run the test suite (below) before committing.
 
 Do not make bug fixes only here if they belong upstream in lib_6107 — prefer fixing there first, then port,
 so the two copies do not diverge. lib_6107 also has docs tracking AdvantageKit/Westwood PyKit changes
@@ -42,13 +38,11 @@ pykit-6107/
 │   ├── logreplaysource.py, logdatareceiver.py  # Replay input / output sinks (interfaces)
 │   ├── logtracer.py         # LogTracer performance profiling spans
 │   ├── alertlogger.py, autolog.py   # Alerts, @autolog input/output decorators
-│   ├── mechanism/           # LoggedMechanism2d/Root2d/Object2d/Ligament2d (old pykit.LoggedMechanism* paths still import)
+│   ├── mechanism/           # LoggedMechanism2d/Root2d/Object2d/Ligament2d
 │   ├── LoggedNetworkButton.py
 │   ├── inputs/              # Loggable wrappers (DriverStation, PowerDistribution, SystemStats)
 │   ├── networktables/       # NT4Publisher and LoggedNetwork*/LoggedDashboardChooser inputs
-│   ├── wpilog/              # WPILOG reader/writer + constants
-│   ├── _compat.py, _legacy.py       # Deprecated camelCase shims (fork-only)
-│   └── logdatareciever.py   # Deprecated misspelled module forwarding to logdatareceiver
+│   └── wpilog/              # WPILOG reader/writer + constants
 ├── tests/                   # pytest suite (tests/networktables/ mirrors src layout)
 ├── docs/                    # Sphinx docs (docs/source, `make html` in docs/)
 ├── template_projects/       # diff_drive, kitbot_2025, skeleton example robots
@@ -56,24 +50,13 @@ pykit-6107/
 └── pyproject.toml, .pylintrc, .readthedocs.yaml
 ```
 
-## Naming & Backward-Compatibility Shim
+## Naming
 
-This fork is moving to PEP 8 naming (snake_case methods/variables, enforced with ruff/pylint). Upstream
-names are kept alive via a shim:
+This fork uses PEP 8 naming (snake_case methods/variables, enforced with ruff/pylint). There is no
+backward-compatibility layer for the pre-2027 camelCase API or the misspelled `logdatareciever` module; use
+the snake_case names and `pykit.logdatareceiver`.
 
-- New code uses **snake_case**; old camelCase names (e.g. `LogTable.getInteger`, `Logger.recordOutput`,
-  `Logger.startReciever`, `LoggedRobot.useTiming`) still work via `src/pykit/_legacy.py` / `_compat.py`.
-  `warn_deprecated()` is currently a deliberate no-op (warnings cost loop time), so no `DeprecationWarning`
-  is emitted by aliases; only importing `pykit.logdatareciever` warns.
-- User classes implementing old `toLog`/`fromLog`/`putTable` hooks must still be invoked
-  (`resolve_hook` in `_compat.py`).
-- `pykit.logdatareciever` (misspelled) forwards to `pykit.logdatareceiver`.
-- Intentionally **not** aliased: `Logger.dataRecievers`, the `AlertLogger` subscriber dictionaries, and the
-  `moduleId`/`moduleType` constructor keywords of `LoggedPowerDistribution`.
-- When renaming a public API, add a legacy alias plus a test in `tests/test_legacy_aliases.py`.
-  Never remove an old name without an explicit decision to end deprecation.
-- Mechanism2d classes live in `pykit/mechanism/` (matching AdvantageKit); `_legacy.py` registers module aliases
-  so the old `pykit.LoggedMechanism2d` etc. import paths keep working. `LoggedNetworkButton.py` keeps its
+- Mechanism2d classes live in `pykit/mechanism/` (matching AdvantageKit). `LoggedNetworkButton.py` keeps its
   CamelCase filename for upstream/lib_6107 compatibility; do not rename it casually.
 
 ## Developer Workflows
@@ -131,6 +114,6 @@ a ruff/pre-commit `code-quality.yml` (modeled on `../lib_6107`) is pending until
 1. **`ModuleNotFoundError: pykit`** – run via `uv run` or ensure `src/` is on `PYTHONPATH` (pytest config
    already sets it).
 2. **`ModuleNotFoundError: lib_6107.pykit...` after a port** – an import was not rewritten to `pykit.*`.
-3. **Legacy name not found** – add it to `_ALIASES` in `_legacy.py` plus a test in `tests/test_legacy_aliases.py`
-   (aliases are silent; prefer the snake_case API in new code).
+3. **`ModuleNotFoundError: pykit.logdatareciever` / camelCase name not found** – use the snake_case API and
+   `pykit.logdatareceiver`; no compatibility aliases exist.
 4. **Replay issues** – confirm the log path and that timing is disabled (`LoggedRobot` replay mode).

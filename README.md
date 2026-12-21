@@ -51,16 +51,9 @@ in frequence for a while, but updates to this project will be less frequent
 ## Class, Function, and Variable Naming
 I am working to get my fork of pykit as close to Python coding standards as possible.  
 I have been using the [PEP8](https://peps.python.org/pep-0008/) and ruff to check for these changes.
-For Classes & Functions, I will try and maintain a shim module that uses the original names and points
-to the new names.  This will help with backward compatibility for a while but I do plan on
-deprecating the old names in the future.
-
-The shim lives in `src/pykit/_legacy.py` (aliases) and `src/pykit/_compat.py` (helpers). Old camelCase
-names (for example `LogTable.getInteger`, `Logger.startReciever`, `LoggedRobot.useTiming`) still work but
-emit a `DeprecationWarning`. User classes that implement the old `toLog`/`fromLog`/`putTable` hooks are
-still called. The misspelled module `pykit.logdatareciever` forwards to `pykit.logdatareceiver`.
-Not aliased: `Logger.dataRecievers`, the `AlertLogger` subscriber dictionaries, and the
-`moduleId`/`moduleType` constructor keywords of `LoggedPowerDistribution`.
+For Classes & Functions I follow PEP 8 snake_case names. The pre-2027 camelCase names and the misspelled
+`pykit.logdatareciever` module are no longer provided; there is no compatibility shim. Use the snake_case API
+and `pykit.logdatareceiver`.
 
 ## Requirements
 Python 3.14 or newer. `LoggedNetworkButton` needs the optional `commands` extra
