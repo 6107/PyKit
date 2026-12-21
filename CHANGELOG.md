@@ -10,7 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 <!-- cz-countdown-start -->
 
 Github action badges
-## v2027.0.0a8.post1 - 12/20/2026
+## v2027.0.0a8 - 12/20/2026
 
 ### Changed
 
