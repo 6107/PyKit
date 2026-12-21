@@ -803,7 +803,7 @@ wheels = [
 
 [[package]]
 name = "pykit-6107"
-version = "2027.0.0a8.post4"
+version = "2027.0.0a8.post5"
 source = { editable = "." }
 dependencies = [
     { name = "cpy6107" },
