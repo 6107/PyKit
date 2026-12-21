@@ -7,13 +7,13 @@ from pykit.wpilog import wpilogconstants
 
 def test_constants_extrahheader_is_pykit():
     """Verify extraHeader constant has correct value."""
-    assert wpilogconstants.extraHeader == "PyKit"
+    assert wpilogconstants.extraHeader == "pykit"
 
 
 def test_constants_entry_metadata_is_valid_json():
-    """Verify entryMetadata is valid JSON with PyKit source."""
+    """Verify entryMetadata is valid JSON with pykit source."""
     data = json.loads(wpilogconstants.entryMetadata)
-    assert data["source"] == "PyKit"
+    assert data["source"] == "pykit"
 
 
 def test_constants_entry_metadata_units_has_placeholder():

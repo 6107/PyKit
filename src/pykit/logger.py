@@ -56,7 +56,6 @@ from typing import Any
 from telemetry import DiscardTelemetryBackend, TelemetryRegistry
 from wpilib import RobotBase, RobotController
 
-from pykit._compat import resolve_hook
 from pykit._faultalert import FaultAlert
 from pykit.alertlogger import AlertLogger
 from pykit.autolog import AutoLogInputManager, AutoLogOutputManager
@@ -279,14 +278,14 @@ class Logger:
     _console_fault: bool = False
     """True when console capture could not be installed (reset when the Logger starts)."""
 
-    _console_alert = FaultAlert("console-failed", "Failed to capture console data to the PyKit log.")
+    _console_alert = FaultAlert("console-failed", "Failed to capture console data to the pykit log.")
     _output_queue_alert = FaultAlert(
-        "output-queue", "Off-thread outputs are not keeping up, some PyKit data will be lost."
+        "output-queue", "Off-thread outputs are not keeping up, some pykit data will be lost."
     )
 
     @classmethod
     def get_console_fault(cls) -> bool:
-        """Whether console log capture failed (also raised as the "PyKit/console-failed" alert)."""
+        """Whether console log capture failed (also raised as the "pykit/console-failed" alert)."""
         return cls._console_fault
 
     @classmethod
@@ -470,10 +469,11 @@ class Logger:
                 )
                 return
             replay = cls.is_replay()
-            new, old = ("from_log", "fromLog") if replay else ("to_log", "toLog")
-            hook = resolve_hook(inputs, new, old)
+            hook = getattr(inputs, "from_log" if replay else "to_log", None)
             if hook is None:
-                raise AttributeError(f"{type(inputs).__name__} must implement {new}(table, key)")
+                raise AttributeError(
+                    f"{type(inputs).__name__} must implement {'from_log' if replay else 'to_log'}(table, key)"
+                )
             hook(cls.entry, key)
 
     @classmethod
@@ -740,7 +740,7 @@ class Logger:
                 print("End of replay reached")
 
                 if cls.cycle_count == 1:
-                    print("[ERROR] This robot did not start properly, is the replay logfile from PyKit?")
+                    print("[ERROR] This robot did not start properly, is the replay logfile from pykit?")
                 else:
                     cls.end()
 

@@ -1,7 +1,7 @@
-# PyKit
+# pykit
 
-PyKit is a Pure-Python logging, telementary, and replay framework developed by [Team 1757](https://whsrobotics.org) for
-use on Python robots. PyKit enables replaying log files to re-simulate robot code based on real data.
+pykit is a Pure-Python logging, telementary, and replay framework developed by [Team 1757](https://whsrobotics.org) for
+use on Python robots. pykit enables replaying log files to re-simulate robot code based on real data.
 
 See also
 
@@ -12,12 +12,12 @@ See also
 Documentation and example projects coming soon!
 
 Feedback, feature requests, and bug reports are welcome on
-the [issues](https://github.com/1757WestwoodRobotics/PyKit/issues) page. For non-public inquiries, please send a message
+the [issues](https://github.com/1757WestwoodRobotics/pykit/issues) page. For non-public inquiries, please send a message
 to contact@whsrobotics.org.
 
-[![Check](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/check.yml/badge.svg)](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/check.yml)
+[![Check](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/check.yml/badge.svg)](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/check.yml)
 
-[![Package](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/package.yml/badge.svg)](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/package.yml)
+[![Package](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/package.yml/badge.svg)](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/package.yml)
 
-[![Release](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/release.yml/badge.svg)](https://github.com/1757WestwoodRobotics/PyKit/actions/workflows/release.yml)
+[![Release](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/release.yml/badge.svg)](https://github.com/1757WestwoodRobotics/pykit/actions/workflows/release.yml)
 

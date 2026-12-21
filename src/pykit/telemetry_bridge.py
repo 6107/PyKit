@@ -2,7 +2,7 @@
 Bridge from the 2027 WPILib ``telemetry`` API into the pykit LogTable.
 
 Anything logged through ``telemetry.log`` (including WPILib-native ``TelemetryLoggable``
-objects) is routed here so it lands in ``RealOutputs`` and therefore in the PyKit WPILOG and
+objects) is routed here so it lands in ``RealOutputs`` and therefore in the pykit WPILOG and
 the ``/AdvantageKit`` NT4 tree.
 
 Threading: ``telemetry.log`` may be called from any thread, but ``LogTable`` is not thread-safe.

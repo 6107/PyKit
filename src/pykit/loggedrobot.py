@@ -96,8 +96,8 @@ class LoggedRobot(TimedCommandRobot):
         self._init_end: int = 0  # monotonic timestamp (nanoseconds) when robot_init() completes
 
         # TODO: Dig into 'report_usage'
-        report_usage("Framework", "PyKit_LoggedRobot")
-        report_usage("LoggingFramework", "PyKit")
+        report_usage("Framework", "pykit_LoggedRobot")
+        report_usage("LoggingFramework", "pykit")
 
     def robot_init(self) -> None:
         """

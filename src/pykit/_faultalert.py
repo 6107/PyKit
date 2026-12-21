@@ -4,7 +4,7 @@ import contextlib
 
 from wpiutil import Alert
 
-ALERT_GROUP = "PyKit"
+ALERT_GROUP = "pykit"
 
 
 class FaultAlert:

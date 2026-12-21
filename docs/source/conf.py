@@ -9,7 +9,7 @@
 import os
 import sys
 
-project = "PyKit"
+project = "pykit"
 # pylint: disable=redefined-builtin
 copyright = "2025, Westwood Robotics"
 author = "Westwood Robotics"

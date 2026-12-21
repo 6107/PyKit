@@ -139,7 +139,7 @@ class WPILOGWriter(LogDataReceiver):
         _FAILED_ALERT.set(failed)
 
     def get_failed_fault(self) -> bool:
-        """Whether the log file failed to open (also raised as the "PyKit/wpilog-failed" alert)."""
+        """Whether the log file failed to open (also raised as the "pykit/wpilog-failed" alert)."""
         return self._failed_fault
 
     def start(self, background: bool = True, flush_period: float = DEFAULT_FLUSH_PERIOD) -> None:

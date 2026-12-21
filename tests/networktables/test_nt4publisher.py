@@ -61,7 +61,7 @@ def setup_publisher_with_akit(mock_network_table_instance, mock_network_table, m
 
 @pytest.fixture
 def setup_publisher_default(mock_network_table_instance, mock_network_table, mock_integer_publisher):
-    """Setup NT4Publisher in default PyKit mode."""
+    """Setup NT4Publisher in default pykit mode."""
     mock_instance = MagicMock()
     mock_instance.get_table.return_value = mock_network_table
     mock_network_table_instance.get_default.return_value = mock_instance
@@ -127,7 +127,7 @@ class TestNT4PublisherInitialization:
 
     def test_initializes_with_default_pykit_namespace(self, mock_network_table_instance, mock_network_table,
                                                       mock_integer_publisher):
-        """Verify publisher initializes with /PyKit namespace by default."""
+        """Verify publisher initializes with /pykit namespace by default."""
         mock_instance = MagicMock()
         mock_instance.get_table.return_value = mock_network_table
         mock_network_table_instance.get_default.return_value = mock_instance
@@ -138,7 +138,7 @@ class TestNT4PublisherInitialization:
 
         publisher = NT4Publisher()
 
-        mock_instance.get_table.assert_called_with("/PyKit")
+        mock_instance.get_table.assert_called_with("/pykit")
 
     def test_initializes_with_advantagekit_namespace(self, mock_network_table_instance, mock_network_table,
                                                      mock_integer_publisher):
@@ -620,8 +620,8 @@ class TestNT4PublisherNamespaceModes:
     """Test NT4Publisher behavior in different namespace modes."""
 
     def test_pykit_mode_uses_correct_table(self, setup_publisher_default, mock_network_table_instance):
-        """Verify PyKit mode uses correct namespace."""
-        mock_network_table_instance.get_default.return_value.get_table.assert_called_with("/PyKit")
+        """Verify pykit mode uses correct namespace."""
+        mock_network_table_instance.get_default.return_value.get_table.assert_called_with("/pykit")
 
     def test_akit_mode_uses_correct_table(self, setup_publisher_with_akit, mock_network_table_instance):
         """Verify AdvantageKit mode uses correct namespace."""

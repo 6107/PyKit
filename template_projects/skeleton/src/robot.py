@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 
 import os
+
 import constants
-from pykit.wpilog.wpilogwriter import WPILOGWriter
-from pykit.wpilog.wpilogreader import WPILOGReader
-from pykit.networktables.nt4Publisher import NT4Publisher
+import wpilib
+
+from pykit.logfileutil import add_path_suffix
 from pykit.loggedrobot import LoggedRobot
 from pykit.logger import Logger
-from pykit.logfileutil import add_path_suffix
-
-import wpilib
+from pykit.networktables.nt4Publisher import NT4Publisher
+from pykit.wpilog.wpilogreader import WPILOGReader
+from pykit.wpilog.wpilogwriter import WPILOGWriter
 
 
 class Robot(LoggedRobot):
     def __init__(self) -> None:
         super().__init__()
-        Logger.recordMetadata("Robot", "PyKitRobot")
+        Logger.recordMetadata("Robot", "pykitRobot")
 
         match constants.kRobotMode:
             case constants.RobotModes.REAL:

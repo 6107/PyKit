@@ -39,7 +39,7 @@ Only topics with changed values trigger a NetworkTables publish operation.
 This significantly reduces network bandwidth, especially with many unchanging values.
 
 Usage:
-    publisher = NT4Publisher(act_like_akit=False)  # Use "/PyKit" namespace
+    publisher = NT4Publisher(act_like_akit=False)  # Use "/pykit" namespace
     Logger.add_data_receiver(publisher)
 
     # Data automatically published each cycle via Logger.periodic_after_user()
@@ -80,7 +80,7 @@ class NT4Publisher(LogDataReceiver):
        Elastic visualization (e.g., "meters", "RPM", "volts").
 
     5. Namespace Modes:
-       - "/PyKit" (default): Custom namespace for pykit logger
+       - "/pykit" (default): Custom namespace for pykit logger
        - "/AdvantageKit": AdvantageKit-compatible namespace for cross-tool compatibility
 
     Real-Time Pipeline:
@@ -119,7 +119,7 @@ class NT4Publisher(LogDataReceiver):
 
     Attributes:
         pykit_table (NetworkTable): The root NetworkTable for publishing
-            Located at "/AdvantageKit" or "/PyKit" depending on act_like_akit
+            Located at "/AdvantageKit" or "/pykit" depending on act_like_akit
         last_table (LogTable): Previous cycle's table for delta detection
         timestamp_publisher (IntegerPublisher): Dedicated publisher for timestamps
         publishers (dict[str, GenericPublisher]): Cache of topic publishers
@@ -127,12 +127,12 @@ class NT4Publisher(LogDataReceiver):
 
     Compatibility:
     - AdvantageKit Mode: Compatible with AdvantageScope, AdvantageKit, etc.
-    - PyKit Mode: Custom namespace suitable for custom Elastic
+    - pykit Mode: Custom namespace suitable for custom Elastic
     - Both: Compatible with Elastic
     """
 
     pykit_table: NetworkTable
-    """Root NetworkTable for publishing (/AdvantageKit or /PyKit)."""
+    """Root NetworkTable for publishing (/AdvantageKit or /pykit)."""
 
     last_table: LogTable = LogTable(0)
     """Previous cycle's table. Used for delta detection to find changed values."""
@@ -158,7 +158,7 @@ class NT4Publisher(LogDataReceiver):
 
         The act_like_akit parameter determines the NetworkTable namespace:
 
-        - act_like_akit=False (default): Publishes to "/PyKit" namespace
+        - act_like_akit=False (default): Publishes to "/pykit" namespace
           └── Suitable for custom Elastic and pykit-aware tools
           └── Clean namespace without collision concerns
 
@@ -178,16 +178,16 @@ class NT4Publisher(LogDataReceiver):
         Timestamp Publisher:
 
         A dedicated IntegerPublisher is created for the timestamp topic (e.g.,
-        "/PyKit/Timestamp"). This allows Elastic to synchronize telemetry and
+        "/pykit/Timestamp"). This allows Elastic to synchronize telemetry and
         correlate events across multiple data sources.
 
         Args:
             act_like_akit (bool, optional): If True, publish to "/AdvantageKit" table
-                (AdvantageKit-compatible). If False (default), publish to "/PyKit"
+                (AdvantageKit-compatible). If False (default), publish to "/pykit"
                 table (pykit custom namespace).
 
         Attributes Initialized:
-            self.pykit_table: NetworkTable connected to /AdvantageKit or /PyKit
+            self.pykit_table: NetworkTable connected to /AdvantageKit or /pykit
             self.timestamp_publisher: Publisher for timestamp topic
             self.publishers: Empty dict for lazy publisher creation
             self.units: Empty dict for unit tracking
@@ -196,10 +196,10 @@ class NT4Publisher(LogDataReceiver):
         NetworkTable Namespace:
             The root table is configured as:
             - "/AdvantageKit" if act_like_akit=True
-            - "/PyKit" if act_like_akit=False
+            - "/pykit" if act_like_akit=False
 
             Child topics are published under this root, e.g.:
-            - "/PyKit/Drivetrain/speed" (pykit mode)
+            - "/pykit/Drivetrain/speed" (pykit mode)
             - "/AdvantageKit/Drivetrain/speed" (AdvantageKit mode)
 
         Example Usage:
@@ -224,7 +224,7 @@ class NT4Publisher(LogDataReceiver):
         self.last_table = LogTable(0)
 
         # Set up the root NetworkTable based on namespace preference
-        self.pykit_table = NetworkTableInstance.get_default().get_table("/AdvantageKit" if act_like_akit else "/PyKit")
+        self.pykit_table = NetworkTableInstance.get_default().get_table("/AdvantageKit" if act_like_akit else "/pykit")
 
         # Configure publisher options for immediate delivery
         options = PubSubOptions()
@@ -364,7 +364,7 @@ class NT4Publisher(LogDataReceiver):
             publisher.put_table(entry)
 
             # If speed changed from 3.2 to 3.5:
-            #   Publishes: "/PyKit/Drivetrain/speed" = 3.5 with timestamp
+            #   Publishes: "/pykit/Drivetrain/speed" = 3.5 with timestamp
 
             # If heading unchanged at 90.0:
             #   Skips publishing (delta detected)

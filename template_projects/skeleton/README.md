@@ -1,6 +1,6 @@
-# PyKit Skeleton Project
+# pykit Skeleton Project
 
-This is a skeleton project for a FRC Robot using the PyKit framework.
+This is a skeleton project for a FRC Robot using the pykit framework.
 
 ## Basic Usage
 

@@ -1,3 +1,3 @@
-extraHeader = "PyKit"
-entryMetadata = '{"source": "PyKit"}'
-entryMetadataUnits = '{"source": "PyKit", "unit": "$UNITSTR"}'
+extraHeader = "pykit"
+entryMetadata = '{"source": "pykit"}'
+entryMetadataUnits = '{"source": "pykit", "unit": "$UNITSTR"}'

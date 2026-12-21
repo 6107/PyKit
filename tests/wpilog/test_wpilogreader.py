@@ -107,7 +107,7 @@ class FakeRecord:
         return self._value
 
 
-def make_reader(records, *, valid=True, header="PyKit"):
+def make_reader(records, *, valid=True, header="pykit"):
     with patch("pykit.wpilog.wpilogreader.DataLogReader") as reader_class:
         fake = MagicMock()
         fake.is_valid.return_value = valid
@@ -156,7 +156,7 @@ def test_wpilogreader_start_resets_state():
     with patch("pykit.wpilog.wpilogreader.DataLogReader") as reader_class:
         fake = MagicMock()
         fake.is_valid.return_value = True
-        fake.get_extra_header.return_value = "PyKit"
+        fake.get_extra_header.return_value = "pykit"
         fake.__iter__.return_value = iter([])
         reader_class.return_value = fake
         reader = WPILOGReader("test.wpilog")

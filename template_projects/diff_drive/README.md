@@ -1,6 +1,6 @@
-# PyKit Differential Drive Robot Template
+# pykit Differential Drive Robot Template
 
-This is a robot project using PyKit for a basic differential drive robot.
+This is a robot project using pykit for a basic differential drive robot.
 
 ## Basic Usage
 

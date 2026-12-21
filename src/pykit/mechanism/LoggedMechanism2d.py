@@ -374,7 +374,7 @@ class LoggedMechanism2d(TelemetryLoggable):
 
         Produces the same entries as ``log_output`` (dims, backgroundColor, roots and ligaments).
         With the pykit backend registered (see ``Logger.start``) the values land in ``RealOutputs``
-        and therefore in the PyKit WPILOG.
+        and therefore in the pykit WPILOG.
 
         Args:
             table (telemetry.TelemetryTable): Destination table, e.g. from ``telemetry.log("Arm", mech)``.

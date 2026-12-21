@@ -19,7 +19,7 @@ class TestFaultAlert:
             alert_cls.assert_not_called()
 
             fault.set(True)
-            alert_cls.assert_called_once_with("PyKit", "id", "text", alert_cls.Level.MEDIUM)
+            alert_cls.assert_called_once_with("pykit", "id", "text", alert_cls.Level.MEDIUM)
             alert_cls.return_value.set.assert_called_once_with(True)
 
             fault.set(False)

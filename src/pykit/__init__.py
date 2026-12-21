@@ -15,4 +15,10 @@
 #    Jemison High School - Huntsville Alabama                              #
 # ------------------------------------------------------------------------ #
 
-from pykit import _legacy  # noqa: F401  (registers deprecated pre-2027 camelCase aliases)
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _dist_version
+
+try:
+    __version__ = _dist_version("pykit-6107")
+except PackageNotFoundError:  # running from a source tree without installed metadata
+    __version__ = "0+unknown"

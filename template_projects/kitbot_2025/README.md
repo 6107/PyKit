@@ -1,6 +1,6 @@
-# PyKit Kitbot 2025 Project
+# pykit Kitbot 2025 Project
 
-This is a robot project using PyKit for the 2025 FRC season Kitbot.
+This is a robot project using pykit for the 2025 FRC season Kitbot.
 
 ## Basic Usage
 
