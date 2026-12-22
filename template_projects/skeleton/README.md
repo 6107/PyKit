@@ -4,12 +4,13 @@ This is a skeleton project for a FRC Robot using the pykit framework.
 
 ## Basic Usage
 
-Ensure you have [python 3.10+](https://www.python.org/downloads/release/python-31013/) and [uv](https://docs.astral.sh/uv/getting-started/installation/) are installed.
+Ensure you have [python 3.14+](https://www.python.org/downloads/) and [uv](https://docs.astral.sh/uv/getting-started/installation/) are installed.
 
 ```sh
 uv sync
 ```
-should deal with all the installation details
+should deal with all the installation details. This template targets the RobotPy 2027 beta
+(`2027.1.0b1`), which is published as pre-releases; the project's `pyproject.toml` already allows them for `uv`.
 
 ## Running
 
@@ -25,12 +26,6 @@ An example is to run the following:
 
 ```sh
 LOG_PATH=/path/to/log/file.wpilog uv run -- robotpy --main src sim
-```
-
-For replay watch, do the following:
-
-```sh
-LOG_PATH=/path/to/log/file.wpilog uv run -- robotpy --main src watch
 ```
 
 ## On real hardware

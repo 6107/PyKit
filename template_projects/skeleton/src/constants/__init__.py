@@ -12,9 +12,9 @@ class RobotModes(Enum):
     REPLAY = 3
 
 
-kSimMode = (
+SIM_MODE = (
     RobotModes.REPLAY
     if "LOG_PATH" in os.environ and os.environ["LOG_PATH"] != ""
     else RobotModes.SIMULATION
 )
-kRobotMode = RobotModes.REAL if RobotBase.isReal() else kSimMode
+ROBOT_MODE = RobotModes.REAL if RobotBase.is_real() else SIM_MODE
