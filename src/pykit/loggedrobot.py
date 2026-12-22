@@ -80,7 +80,8 @@ class LoggedRobot(TimedCommandRobot):
         super().__init__(period=period, scheduler_offset=scheduler_offset)
 
         # Traditional Commands V2 Scheduler
-        self._scheduler = CommandScheduler.get_instance()
+        self._command_scheduler = CommandScheduler.get_instance()
+        # Not named _scheduler/_overrun_callback: TimedCommandRobot stores its own callables under those names
         self.set_scheduler(self._run_command_scheduler)
 
         # During startup, use a large watchdog timeout
@@ -88,7 +89,7 @@ class LoggedRobot(TimedCommandRobot):
         self.set_watchdog_timeout(5.0)
 
         # For overrun monitoring
-        self.set_overrun_callback(self._overrun_callback)
+        self.set_overrun_callback(self._on_overrun)
         self._overrun_count: int = 0
 
         self._period = period
@@ -171,7 +172,7 @@ class LoggedRobot(TimedCommandRobot):
         with contextlib.suppress(Exception):  # HACK: exception work around when in match (FMS Active)
             Logger.periodic_after_user(int(timing.user_time * 1e6), int(timing.pre_user_time * 1e6))
 
-    def _overrun_callback(self, _overrun_info: OverrunInfo, *_args, **_kwargs) -> None:
+    def _on_overrun(self, _overrun_info: OverrunInfo, *_args, **_kwargs) -> None:
         self._overrun_count += 1
 
     def report_loop_overrun(self, *_args, **_kwargs) -> None:
@@ -181,6 +182,6 @@ class LoggedRobot(TimedCommandRobot):
         # Start LogTracer profiling for this cycle
         LogTracer.reset_outer("CommandScheduler")
         try:
-            self._scheduler.run()
+            self._command_scheduler.run()
         finally:
             LogTracer.record_total()

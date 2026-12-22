@@ -26,7 +26,7 @@ def robot(_shared_robot):
     r._overrun_count = 0
     r._init_end = 0
     r._is_simulation = True
-    r._scheduler = CommandScheduler.get_instance()
+    r._command_scheduler = CommandScheduler.get_instance()
     return r
 
 
@@ -125,24 +125,24 @@ def test_after_user_loop_suppresses_exceptions(robot, logger_mock):
 
 
 def test_overrun_callback_counts_and_report_is_noop(robot):
-    robot._overrun_callback(MagicMock())
-    robot._overrun_callback(MagicMock(), 1, key=2)
+    robot._on_overrun(MagicMock())
+    robot._on_overrun(MagicMock(), 1, key=2)
     assert robot._overrun_count == 2
     assert robot.report_loop_overrun(1, 2, x=3) is None
 
 
 def test_run_command_scheduler_profiles_and_runs(robot):
-    robot._scheduler = MagicMock()
+    robot._command_scheduler = MagicMock()
     with patch.object(mod.LogTracer, "reset_outer") as reset, patch.object(mod.LogTracer, "record_total") as total:
         robot._run_command_scheduler()
     reset.assert_called_once_with("CommandScheduler")
-    robot._scheduler.run.assert_called_once()
+    robot._command_scheduler.run.assert_called_once()
     total.assert_called_once()
 
 
 def test_run_command_scheduler_records_total_on_exception(robot):
-    robot._scheduler = MagicMock()
-    robot._scheduler.run.side_effect = RuntimeError("cmd")
+    robot._command_scheduler = MagicMock()
+    robot._command_scheduler.run.side_effect = RuntimeError("cmd")
     with patch.object(mod.LogTracer, "reset_outer"), patch.object(mod.LogTracer, "record_total") as total:
         with pytest.raises(RuntimeError):
             robot._run_command_scheduler()
