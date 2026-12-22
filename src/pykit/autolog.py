@@ -189,7 +189,9 @@ class AutoLogOutputManager:
                 # Recursively publish sub-members for classes marked for autolog
                 vals = list(instance.__dict__.values())
                 if instance in vals:
-                    vals.remove(instance)  # Avoid infinite recursion on self-referential objects
+                    vals.remove(
+                        instance
+                    )  # Avoid infinite recursion on self-referential objects
                 cls.publish_all(table, vals)
 
     @classmethod
@@ -262,11 +264,17 @@ class AutoLogOutputManager:
                 key = member_info["key"] or member_name
 
                 # Get the value from the instance (call if method, access if field)
-                value = getattr(instance, member_name)() if is_method else getattr(instance, member_name)
+                value = (
+                    getattr(instance, member_name)()
+                    if is_method
+                    else getattr(instance, member_name)
+                )
 
                 # Handle WPILib struct types specially
                 if hasattr(value, "WPIStruct") or (
-                    hasattr(value, "__iter__") and len(value) > 0 and hasattr(value[0], "WPIStruct")
+                    hasattr(value, "__iter__")
+                    and len(value) > 0
+                    and hasattr(value[0], "WPIStruct")
                 ):
                     table.put(key, value)
                 else:
@@ -517,9 +525,13 @@ def autolog(cls=None, /):
                             new_value = table.get_string_array(field_prefix, value)
                         elif hasattr(list_type, "WPIStruct"):
                             # Unpack array of WPILib structs (e.g., list[Pose2d])
-                            new_value = wpistruct.unpack_array(list_type, table.get_raw(field_prefix, b""))
+                            new_value = wpistruct.unpack_array(
+                                list_type, table.get_raw(field_prefix, b"")
+                            )
                         else:
-                            print(f"[AutoLog] Failed to read of type {field_type} with value {list_type}")
+                            print(
+                                f"[AutoLog] Failed to read of type {field_type} with value {list_type}"
+                            )
                     else:
                         # Handle scalar types: bool, int, float, str, WPIStruct
                         if field_type is bool:
@@ -532,7 +544,9 @@ def autolog(cls=None, /):
                             new_value = table.get_string(field_prefix, value)
                         elif hasattr(field_type, "WPIStruct"):
                             # Unpack WPILib struct (e.g., Pose2d, Rotation2d)
-                            new_value = wpistruct.unpack(field_type, table.get_raw(field_prefix, b""))
+                            new_value = wpistruct.unpack(
+                                field_type, table.get_raw(field_prefix, b"")
+                            )
                         else:
                             print(f"[AutoLog] Failed to read of type {field_type}")
 

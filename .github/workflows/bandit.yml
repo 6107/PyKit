@@ -2,7 +2,7 @@ name: Security Scan (Bandit)
 
 on:
   push:
-    branches: [main, 2027-support]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

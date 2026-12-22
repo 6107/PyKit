@@ -6,26 +6,17 @@ for FRC robots (the Python counterpart of AdvantageKit).
 
 ## Project Overview
 
-- Python **3.14+**, built with `uv_build`, dependencies managed with `uv` (`pyproject.toml`, `uv.lock`).
+- Python **3.14+** (CI also runs 3.15), built with `uv_build`, dependencies managed with `uv` (`pyproject.toml`, `uv.lock`).
 - Source in `src/pykit/`, tests in `tests/`, Sphinx docs in `docs/`, sample robots in `template_projects/`.
-- Depends on the 2026+ RobotPy stack (`wpilib`, `pyntcore`, `robotpy-wpimath`, `robotpy-hal`, ...).
+- Depends on the 2027 beta RobotPy stack (`2027.1.0b1`; no 2027 alpha support) (`wpilib`, `pyntcore`, `robotpy-wpimath`, `robotpy-hal`, ...).
   `robotpy-commands-v2` is only needed for `LoggedNetworkButton` (the `commands` extra / dev group).
 
-## Relationship to lib_6107 (IMPORTANT)
+## Relationship to lib_6107
 
-Most development happens **first** in the sibling project `../lib_6107` (GitHub: `6107/frclib-6107`),
-under `src/lib_6107/pykit/`. This repo is periodically synchronized from that directory.
-
-When porting changes from lib_6107:
-
-1. Copy the changed modules from `../lib_6107/src/lib_6107/pykit/` into `src/pykit/`.
-2. **Rewrite imports**: `lib_6107.pykit.*` → `pykit.*` (the package is `pykit` here, not `lib_6107.pykit`).
-3. Port the matching tests from `../lib_6107/tests/pykit/` into `tests/` (also rewriting imports).
-4. Run the test suite (below) before committing.
-
-Do not make bug fixes only here if they belong upstream in lib_6107 — prefer fixing there first, then port,
-so the two copies do not diverge. lib_6107 also has docs tracking AdvantageKit/Westwood pykit changes
-(`../lib_6107/docs/pykit-akit`).
+lib_6107 (sibling project `../lib_6107`, GitHub `6107/frclib-6107`) no longer contains its own copy of pykit; it
+depends on this library (locally through an editable `../pykit-6107` uv source). Develop and fix pykit here
+directly; there is no porting step and no import rewriting. When you change public API, check how lib_6107
+uses it. AdvantageKit/Westwood pykit tracking docs live in `docs/pykit-akit`.
 
 ## Directory Structure
 
@@ -79,10 +70,10 @@ uv build                            # build sdist/wheel into dist/
 
 ### Continuous Integration
 
-`.github/workflows/ci.yml` runs pytest with branch coverage on ubuntu and windows (with a `--cov-fail-under`
-ratchet and an HTML coverage artifact) and a `uv build` job; raise the threshold as coverage improves (see
-`docs/pykit-work-todo.md`, Appendix A). `release.yml` is still inherited from upstream and not yet adapted;
-a ruff/pre-commit `code-quality.yml` (modeled on `../lib_6107`) is pending until existing ruff findings are fixed.
+`.github/workflows/ci.yml` runs pytest with branch coverage on ubuntu and windows (Python 3.14 and 3.15; Linux jobs run in a `debian:trixie` container because the beta wheels need glibc >= 2.41) with a
+`--cov-fail-under` ratchet and an HTML coverage artifact, plus a `uv build` job; raise the threshold as coverage improves (see
+`docs/pykit-work-todo.md`, Appendix A). `release.yml` is tag-driven (verify, test, build, wheel smoke test, TestPyPI, PyPI, GitHub Release; see
+`docs/RELEASING.md`). `code-quality.yml` and `bandit.yml` run on `main`.
 
 ## Key Concepts
 
@@ -113,7 +104,6 @@ a ruff/pre-commit `code-quality.yml` (modeled on `../lib_6107`) is pending until
 
 1. **`ModuleNotFoundError: pykit`** – run via `uv run` or ensure `src/` is on `PYTHONPATH` (pytest config
    already sets it).
-2. **`ModuleNotFoundError: lib_6107.pykit...` after a port** – an import was not rewritten to `pykit.*`.
-3. **`ModuleNotFoundError: pykit.logdatareciever` / camelCase name not found** – use the snake_case API and
+2. **`ModuleNotFoundError: pykit.logdatareciever` / camelCase name not found** – use the snake_case API and
    `pykit.logdatareceiver`; no compatibility aliases exist.
-4. **Replay issues** – confirm the log path and that timing is disabled (`LoggedRobot` replay mode).
+3. **Replay issues** – confirm the log path and that timing is disabled (`LoggedRobot` replay mode).

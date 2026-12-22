@@ -72,7 +72,9 @@ class AlertLogger:
     """
 
     @classmethod
-    def set_alerts(cls, group: str, errors: list[str], warnings: list[str], info: list[str]) -> None:
+    def set_alerts(
+        cls, group: str, errors: list[str], warnings: list[str], info: list[str]
+    ) -> None:
         """
         Record the currently active alert text for a group (called by ``AlertPublisher.update``).
 

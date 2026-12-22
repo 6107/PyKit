@@ -278,9 +278,12 @@ class Logger:
     _console_fault: bool = False
     """True when console capture could not be installed (reset when the Logger starts)."""
 
-    _console_alert = FaultAlert("console-failed", "Failed to capture console data to the pykit log.")
+    _console_alert = FaultAlert(
+        "console-failed", "Failed to capture console data to the pykit log."
+    )
     _output_queue_alert = FaultAlert(
-        "output-queue", "Off-thread outputs are not keeping up, some pykit data will be lost."
+        "output-queue",
+        "Off-thread outputs are not keeping up, some pykit data will be lost.",
     )
 
     @classmethod
@@ -367,7 +370,9 @@ class Logger:
 
     @classmethod
     def _on_main_thread(cls) -> bool:
-        return cls._main_thread_id is None or threading.get_ident() == cls._main_thread_id
+        return (
+            cls._main_thread_id is None or threading.get_ident() == cls._main_thread_id
+        )
 
     @classmethod
     def drain_output_queue(cls) -> None:
@@ -551,7 +556,9 @@ class Logger:
                 print("Logger in replay mode")
                 cls.output_table = cls.entry.get_sub_table("ReplayOutputs")
 
-            metadata_table = cls.entry.get_sub_table("ReplayMetadata" if cls.is_replay() else "RealMetadata")
+            metadata_table = cls.entry.get_sub_table(
+                "ReplayMetadata" if cls.is_replay() else "RealMetadata"
+            )
 
             for key, value in cls.metadata.items():
                 metadata_table.put(key, value)
@@ -566,7 +573,7 @@ class Logger:
                     sys.stdout = cls._console_recorder_stdout
                     sys.stderr = cls._console_recorder_stderr
                     cls._console_wrapped = True
-                except (AttributeError, RuntimeError, TypeError):
+                except AttributeError, RuntimeError, TypeError:
                     # If sys streams are missing or recorder construction failed
                     cls._console_fault = True
                     cls._console_alert.set(True)
@@ -576,7 +583,9 @@ class Logger:
 
             # Update controller to use our timestamp. Needed as part of playback control
             RobotController.set_time_source(
-                cls.get_timestamp if cls.is_replay() else RobotController.get_monotonic_time
+                cls.get_timestamp
+                if cls.is_replay()
+                else RobotController.get_monotonic_time
             )
             # Start first periodic cycle
             cls.periodic_before_user()
@@ -597,7 +606,9 @@ class Logger:
                 receiver.start()
 
             except (AttributeError, RuntimeError) as e:
-                print(f"pykit.logger.startReciever: Failed to start receiver '{receiver}' {e}")
+                print(
+                    f"pykit.logger.startReciever: Failed to start receiver '{receiver}' {e}"
+                )
                 error_msg = traceback.format_exc()
                 print(f"pykit.logger.startReciever: {error_msg}")
 
@@ -740,7 +751,9 @@ class Logger:
                 print("End of replay reached")
 
                 if cls.cycle_count == 1:
-                    print("[ERROR] This robot did not start properly, is the replay logfile from pykit?")
+                    print(
+                        "[ERROR] This robot did not start properly, is the replay logfile from pykit?"
+                    )
                 else:
                     cls.end()
 
@@ -748,7 +761,9 @@ class Logger:
 
             # In replay mode, simulate driver station inputs from log
             if cls.is_replay():
-                LoggedDriverStation.replay_from_log(cls.entry.get_sub_table("DriverStation"))
+                LoggedDriverStation.replay_from_log(
+                    cls.entry.get_sub_table("DriverStation")
+                )
 
             tunable_input_start = RobotController.get_monotonic_time()
 
@@ -758,12 +773,20 @@ class Logger:
 
             tunable_input_end = RobotController.get_monotonic_time()
 
-            cls.record_output("Logger/EntryUpdateMS", (ds_start - entry_update_start) / 1_000_000.0)
+            cls.record_output(
+                "Logger/EntryUpdateMS", (ds_start - entry_update_start) / 1_000_000.0
+            )
 
             if cls.is_replay():
-                cls.record_output("Logger/DriverStationMS", (tunable_input_start - ds_start) / 1_000_000.0)
+                cls.record_output(
+                    "Logger/DriverStationMS",
+                    (tunable_input_start - ds_start) / 1_000_000.0,
+                )
 
-            cls.record_output("Logger/TunableInputsMS", (tunable_input_end - tunable_input_start) / 1_000_000.0)
+            cls.record_output(
+                "Logger/TunableInputsMS",
+                (tunable_input_end - tunable_input_start) / 1_000_000.0,
+            )
 
     @classmethod
     def periodic_after_user(cls, user_code_length: int, periodic_before_length: int):
@@ -808,7 +831,9 @@ class Logger:
 
             # In normal mode, save driver station state to log
             if not cls.is_replay():
-                LoggedDriverStation.save_to_log(cls.entry.get_sub_table("DriverStation"))
+                LoggedDriverStation.save_to_log(
+                    cls.entry.get_sub_table("DriverStation")
+                )
 
             system_start = RobotController.get_monotonic_time()
 
@@ -817,7 +842,9 @@ class Logger:
                 logged_power = LoggedPowerDistribution.get_instance()
 
                 if logged_power is not None:
-                    logged_power.save_to_table(cls.entry.get_sub_table("PowerDistribution"))
+                    logged_power.save_to_table(
+                        cls.entry.get_sub_table("PowerDistribution")
+                    )
 
             # TODO: If we have 3rd party loggers (Rev/CTRE) save them here.  See akit for an example
 
@@ -825,7 +852,9 @@ class Logger:
             cls.drain_output_queue()
             cls.drain_console()
             if cls.telemetry_backend is not None:
-                cls.telemetry_backend.drain_into(cls.output_table, cls.entry.get_sub_table("/"))
+                cls.telemetry_backend.drain_into(
+                    cls.output_table, cls.entry.get_sub_table("/")
+                )
             auto_log_start = RobotController.get_monotonic_time()
             AutoLogOutputManager.publish_all(cls.output_table)
 
@@ -839,8 +868,13 @@ class Logger:
 
             # Now record timing data
             if not cls.is_replay():
-                cls.record_output("Logger/DriverStationMS", (system_start - ds_start) / 1_000_000.0)
-                cls.record_output("Logger/SystemStatsMS", (auto_log_start - system_start) / 1_000_000.0)
+                cls.record_output(
+                    "Logger/DriverStationMS", (system_start - ds_start) / 1_000_000.0
+                )
+                cls.record_output(
+                    "Logger/SystemStatsMS",
+                    (auto_log_start - system_start) / 1_000_000.0,
+                )
                 # Log all auto-logged inputs
                 for logged_input in AutoLogInputManager.get_inputs():
                     logged_input.to_log(
@@ -848,8 +882,13 @@ class Logger:
                         "/" + logged_input.__class__.__name__,
                     )
 
-            cls.record_output("Logger/AutoLogOutputMS", (alert_log_start - auto_log_start) / 1_000_000.0)
-            cls.record_output("Logger/AlertLoggerMS", (alert_log_end - alert_log_start) / 1_000_000.0)
+            cls.record_output(
+                "Logger/AutoLogOutputMS",
+                (alert_log_start - auto_log_start) / 1_000_000.0,
+            )
+            cls.record_output(
+                "Logger/AlertLoggerMS", (alert_log_end - alert_log_start) / 1_000_000.0
+            )
 
             # TODO: See the TODO's above...
             # recordOutput("Logger/RadioLogMS", (consoleCaptureStart - radioLogStart) / 1_000_000.0);
@@ -864,7 +903,8 @@ class Logger:
             )
             cls.record_output(
                 "LoggedRobot/FullCycleMS",
-                (periodic_before_length + user_code_length + periodic_after_length) / 1_000_000.0,
+                (periodic_before_length + user_code_length + periodic_after_length)
+                / 1_000_000.0,
             )
             # Send log table to all receivers (file writer, NetworkTables, etc.)
             # TODO: Akit has a ReceiverThread. Can we support that as wel

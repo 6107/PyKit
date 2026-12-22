@@ -1,4 +1,4 @@
-﻿"""Tests for LoggedNetworkValue shared behavior, using real tunables with an in-memory backend."""
+"""Tests for LoggedNetworkValue shared behavior, using real tunables with an in-memory backend."""
 
 import pytest
 

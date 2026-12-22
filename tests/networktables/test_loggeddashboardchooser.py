@@ -38,7 +38,11 @@ class TestInitialization:
     def test_publishes_selectable_under_key(self, tunable_env):
         make_chooser("Auto")
         assert tunable_env.backend.get_string("Auto/default") == "None"
-        assert tunable_env.backend.get_string_vector("Auto/options") == ["None", "Score", "Cross"]
+        assert tunable_env.backend.get_string_vector("Auto/options") == [
+            "None",
+            "Score",
+            "Cross",
+        ]
 
 
 class TestOptions:
@@ -50,7 +54,11 @@ class TestOptions:
 
     def test_add_option_stores_value(self):
         chooser = make_chooser()
-        assert chooser.options == {"None": Mode.NONE, "Score": Mode.SCORE, "Cross": Mode.CROSS}
+        assert chooser.options == {
+            "None": Mode.NONE,
+            "Score": Mode.SCORE,
+            "Cross": Mode.CROSS,
+        }
 
     def test_options_published_in_order(self, tunable_env):
         chooser = make_chooser()

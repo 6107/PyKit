@@ -1,3 +1,4 @@
+from contextlib import ExitStack, contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -7,6 +8,15 @@ from wpilib import Alliance, MatchType, POVDirection
 from pykit.inputs import loggableds as mod
 from pykit.inputs.loggableds import LoggedDriverStation
 from pykit.logtable import LogTable
+
+
+@contextmanager
+def patch_ds(backend):
+    # Match/robot state moved off DriverStationBackend in 2027; one mock serves all three.
+    with ExitStack() as stack:
+        for name in ("DriverStationBackend", "MatchState", "RobotState"):
+            stack.enter_context(patch.object(mod, name, backend))
+        yield
 
 
 def make_backend(alliance=Alliance.RED, location=2, robot_mode=RobotMode.TELEOPERATED):
@@ -43,18 +53,23 @@ def make_backend(alliance=Alliance.RED, location=2, robot_mode=RobotMode.TELEOPE
 
 @pytest.mark.parametrize(
     "alliance,location,expected",
-    [(Alliance.RED, 2, 2), (Alliance.BLUE, 2, 5), (None, 2, 0), (Alliance.RED, None, 0)],
+    [
+        (Alliance.RED, 2, 2),
+        (Alliance.BLUE, 2, 5),
+        (None, 2, 0),
+        (Alliance.RED, None, 0),
+    ],
 )
 def test_save_alliance_station_encoding(alliance, location, expected):
     table = LogTable(0)
-    with patch.object(mod, "DriverStationBackend", make_backend(alliance, location)):
+    with patch_ds(make_backend(alliance, location)):
         LoggedDriverStation.save_to_log(table)
     assert table.get("AllianceStation", None) == expected
 
 
 def test_save_match_mode_and_joystick_data():
     table = LogTable(0)
-    with patch.object(mod, "DriverStationBackend", make_backend(robot_mode=RobotMode.AUTONOMOUS)):
+    with patch_ds(make_backend(robot_mode=RobotMode.AUTONOMOUS)):
         LoggedDriverStation.save_to_log(table)
 
     assert table.get("EventName", None) == "Event"
@@ -76,19 +91,21 @@ def test_save_game_data_none_becomes_empty_string():
     backend = make_backend()
     backend.get_game_data.return_value = None
     table = LogTable(0)
-    with patch.object(mod, "DriverStationBackend", backend):
+    with patch_ds(backend):
         LoggedDriverStation.save_to_log(table)
     assert table.get("GameSpecificMessage", None) == ""
 
 
 def test_replay_round_trip_restores_sim_state():
     table = LogTable(0)
-    backend = make_backend(alliance=Alliance.BLUE, location=1, robot_mode=RobotMode.AUTONOMOUS)
-    with patch.object(mod, "DriverStationBackend", backend):
+    backend = make_backend(
+        alliance=Alliance.BLUE, location=1, robot_mode=RobotMode.AUTONOMOUS
+    )
+    with patch_ds(backend):
         LoggedDriverStation.save_to_log(table)
 
     sim = MagicMock()
-    with patch.object(mod, "DriverStationSim", sim), patch.object(mod, "DriverStationBackend", backend):
+    with patch.object(mod, "DriverStationSim", sim), patch_ds(backend):
         LoggedDriverStation.replay_from_log(table)
 
     sim.set_alliance_station_id.assert_called_once_with(AllianceStationID.BLUE_1)
@@ -107,7 +124,7 @@ def test_replay_round_trip_restores_sim_state():
 
 def test_replay_defaults_for_empty_table():
     sim = MagicMock()
-    with patch.object(mod, "DriverStationSim", sim), patch.object(mod, "DriverStationBackend", make_backend()):
+    with patch.object(mod, "DriverStationSim", sim), patch_ds(make_backend()):
         LoggedDriverStation.replay_from_log(LogTable(0))
 
     sim.set_alliance_station_id.assert_called_once_with(AllianceStationID.RED_1)

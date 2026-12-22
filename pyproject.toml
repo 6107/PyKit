@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "pykit-6107"
-version = "2027.0.0a8"
+version = "2027.1.0b1.post1"
 requires-python = ">=3.14"
 description = "A logging, telemetry, and replay framework for FRC robots running python"
 readme = "README.md"
@@ -16,23 +16,24 @@ license-files = ["LICENSE"]
 keywords = ["pykit", "frc", "robotics", "logging", "telemetry", "replay"]
 
 dependencies = [
-    "pyntcore        >= 2027.0.0a8",
-    "robotpy-wpimath >= 2027.0.0a8",
-    "robotpy-wpiutil >= 2027.0.0a8",
-    "wpilib          >= 2027.0.0a8",
-    "robotpy-hal     >= 2027.0.0a8",
-    "cpy6107         >= 2027.0.0a8.post16",
+    "pyntcore        >= 2027.1.0b1",
+    "robotpy-wpimath >= 2027.1.0b1",
+    "robotpy-wpiutil >= 2027.1.0b1",
+    "wpilib          >= 2027.1.0b1",
+    "robotpy-hal     >= 2027.1.0b1",
+    "cpy6107         >= 2027.1.0b1.post3",
 ]
 
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Topic :: Software Development :: Build Tools",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 
 [project.optional-dependencies]
-commands = ["robotpy-commands-v2 >= 2027.0.0a8"]
+commands = ["robotpy-commands-v2 >= 2027.1.0b1"]
 
 [dependency-groups]
 dev = [
@@ -40,17 +41,13 @@ dev = [
     "pytest-cov  >= 6.0.0",
     "pylint      >= 4.0.5",
     "bandit      >= 1.9.4",
-    "robotpy-commands-v2 >= 2027.0.0a8",
+    "robotpy-commands-v2 >= 2027.1.0b1",
     "pip-licenses>= 5.5.5",
     "pip-audit   >= 2.10.1",
     "ruff        >= 0.15.16",
     "ty          >= 0.0.48",
     "coverage    >= 7.14.1",
     "commitizen  >= 3.0.2",
-    # Following are for the C++ portions of pykit
-    "cmake       >= 3.28",
-    "nanobind    >= 2.4.0",
-    "scikit-build-core >= 0.10.0",
 ]
 
 [tool.pytest.ini_options]
@@ -61,7 +58,7 @@ pythonpath = ["src"]
 Homepage = "https://github.com/6107/pykit"
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.14"  # the supported floor (requires-python); also passes on 3.15
 warn_unused_configs = true
 explicit_package_bases = true
 mypy_path = "."
@@ -74,7 +71,7 @@ warn_no_return = true
 [tool.uv]
 managed = true
 package = true
-# robotpy 2027 is only published as alpha/pre-releases currently
+# robotpy 2027 is still published as beta (pre-release) versions; let uv resolve them (pip needs --pre)
 prerelease = "allow"
 no-build-isolation-package = ["cpy6107"]
 
@@ -111,7 +108,7 @@ indent-style = "space"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "2027.0.0a8"
+version = "2027.1.0b1.post1"
 tag_format = "v$version"
 version_files = ["pyproject.toml:^version"]
 update_changelog_on_bump = true

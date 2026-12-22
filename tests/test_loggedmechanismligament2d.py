@@ -104,7 +104,9 @@ def test_ligament_update_entries_publishes_current_color(nt_instance):
     ligament = LoggedMechanismLigament2d("Arm", 3.0, 45.0, color=Color8Bit(Color.GREEN))
     table = nt_instance.get_table("Mechanism/Arm")
     ligament.update_entries(table)
-    assert table.get_entry("color").get_string("") == Color8Bit(Color.GREEN).hex_string()
+    assert (
+        table.get_entry("color").get_string("") == Color8Bit(Color.GREEN).hex_string()
+    )
 
 
 def test_ligament_get_angle_reflects_value_changed_externally_on_dashboard(nt_instance):
@@ -117,7 +119,9 @@ def test_ligament_get_angle_reflects_value_changed_externally_on_dashboard(nt_in
     assert ligament.get_angle() == pytest.approx(123.0)
 
 
-def test_ligament_get_length_reflects_value_changed_externally_on_dashboard(nt_instance):
+def test_ligament_get_length_reflects_value_changed_externally_on_dashboard(
+    nt_instance,
+):
     ligament = LoggedMechanismLigament2d("Arm", 3.0, 45.0)
     table = nt_instance.get_table("Mechanism/Arm")
     ligament.update_entries(table)
@@ -206,7 +210,10 @@ def test_ligament_log_output_is_consistent_under_concurrent_updates():
         for _ in range(300):
             table = LogTable(0)
             ligament.log_output(table)
-            assert table.get_double("angle", -1) - table.get_double("length", -2) in (0.0, 1.0)
+            assert table.get_double("angle", -1) - table.get_double("length", -2) in (
+                0.0,
+                1.0,
+            )
     finally:
         stop.set()
         thread.join()

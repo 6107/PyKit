@@ -9,7 +9,7 @@ from pykit.mechanism.LoggedMechanismObject2d import LoggedMechanismObject2d
 class FakeMechanismObject2d(LoggedMechanismObject2d):
     """Minimal concrete LoggedMechanismObject2d used to exercise the base class in isolation."""
 
-    def __init__(self, name, angle = 0.0, obj_range = 1.0):
+    def __init__(self, name, angle=0.0, obj_range=1.0):
         super().__init__(name)
         self._angle = angle
         self._range = obj_range

@@ -36,7 +36,11 @@ def test_reset_outer_sets_state(tracer):
     clock, _ = tracer
     clock.now = 5_000
     LogTracer.reset_outer("Op")
-    assert (LogTracer._prefix, LogTracer._outer_start, LogTracer._inner_start) == ("Op", 5_000, 5_000)
+    assert (LogTracer._prefix, LogTracer._outer_start, LogTracer._inner_start) == (
+        "Op",
+        5_000,
+        5_000,
+    )
     assert LogTracer._depth == 1
 
 
@@ -86,7 +90,9 @@ def test_nested_blocks_restore_enclosing_state(tracer):
     LogTracer.record_total()
     out = outputs(rec)
     assert out["LogTracer/Inner/TotalMS"] == 1.0
-    assert out["LogTracer/Outer/PostMS"] == 4.0  # inner timer restored to the "Pre" mark
+    assert (
+        out["LogTracer/Outer/PostMS"] == 4.0
+    )  # inner timer restored to the "Pre" mark
     assert out["LogTracer/Outer/TotalMS"] == 5.0
     assert LogTracer._depth == 0
 

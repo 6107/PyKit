@@ -16,76 +16,78 @@ from pykit.wpilog.wpilogwriter import WPILOGWriter
 class Robot(LoggedRobot):
     def __init__(self) -> None:
         super().__init__()
-        Logger.recordMetadata("Robot", "pykitRobot")
+        Logger.record_metadata("Robot", "pykitRobot")
 
-        match constants.kRobotMode:
+        match constants.ROBOT_MODE:
             case constants.RobotModes.REAL:
-                deploy_config = wpilib.deployinfo.getDeployData()
+                deploy_config = wpilib.deployinfo.get_deploy_data()
                 if deploy_config is not None:
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
                         "Deploy Host", deploy_config.get("deploy-host", "")
                     )
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
                         "Deploy User", deploy_config.get("deploy-user", "")
                     )
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
                         "Deploy Date", deploy_config.get("deploy-date", "")
                     )
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
                         "Code Path", deploy_config.get("code-path", "")
                     )
-                    Logger.recordMetadata("Git Hash", deploy_config.get("git-hash", ""))
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
+                        "Git Hash", deploy_config.get("git-hash", "")
+                    )
+                    Logger.record_metadata(
                         "Git Branch", deploy_config.get("git-branch", "")
                     )
-                    Logger.recordMetadata(
+                    Logger.record_metadata(
                         "Git Description", deploy_config.get("git-desc", "")
                     )
-                Logger.addDataReciever(NT4Publisher(True))
-                Logger.addDataReciever(WPILOGWriter())
+                Logger.add_data_receiver(NT4Publisher(True))
+                Logger.add_data_receiver(WPILOGWriter())
             case constants.RobotModes.SIMULATION:
-                Logger.addDataReciever(NT4Publisher(True))
+                Logger.add_data_receiver(NT4Publisher(True))
             case constants.RobotModes.REPLAY:
-                self.use_timing = False  # run as fast as possible
-                log_path = os.environ["LOG_PATH"]
-                log_path = os.path.abspath(log_path)
+                log_path = os.path.abspath(os.environ["LOG_PATH"])
                 print(f"Starting log from {log_path}")
-                Logger.setReplaySource(WPILOGReader(log_path))
-                Logger.addDataReciever(WPILOGWriter(add_path_suffix(log_path, "_sim")))
+                Logger.set_replay_source(WPILOGReader(log_path))
+                Logger.add_data_receiver(
+                    WPILOGWriter(add_path_suffix(log_path, "_sim"))
+                )
 
         Logger.start()
 
-    def robotPeriodic(self) -> None:
+    def robot_periodic(self) -> None:
         pass
 
-    def disabledInit(self) -> None:
+    def disabled_start(self) -> None:
         pass
 
-    def disabledPeriodic(self) -> None:
+    def disabled_periodic(self) -> None:
         pass
 
-    def autonomousInit(self) -> None:
+    def autonomous_start(self) -> None:
         pass
 
-    def autonomousPeriodic(self) -> None:
+    def autonomous_periodic(self) -> None:
         pass
 
-    def teleopInit(self) -> None:
+    def teleop_start(self) -> None:
         pass
 
-    def teleopPeriodic(self) -> None:
+    def teleop_periodic(self) -> None:
         pass
 
-    def testInit(self) -> None:
+    def utility_start(self) -> None:
         pass
 
-    def testPeriodic(self) -> None:
+    def utility_periodic(self) -> None:
         pass
 
-    def simulationInit(self) -> None:
+    def simulation_start(self) -> None:
         pass
 
-    def simulationPeriodic(self) -> None:
+    def simulation_periodic(self) -> None:
         pass
 
 

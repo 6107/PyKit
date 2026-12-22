@@ -87,7 +87,7 @@ class LoggedDashboardChooser[T](LoggedNetworkInput):
     Key Data Structures:
     - selectable: tunables.Selectable[str] published to Elastic. It stores option
       *names* only, because the log (and replay) must record the name chosen by
-      the operator, and Selectable has no public getter for the selected name.
+      the operator; the selected name is read with Selectable.get_selected_name().
     - options: dict[str, T] mapping option names to typed values
     - selected_value: str (name of the current selection)
     - listener: Optional callback invoked when selection changes
@@ -96,7 +96,7 @@ class LoggedDashboardChooser[T](LoggedNetworkInput):
 
     Normal Mode (Robot Operation):
     1. periodic() called each cycle by Logger
-    2. Reads selected_value from selectable.get_selected()
+    2. Reads selected_value from selectable.get_selected_name()
     3. Logs selection to telemetry via Logger.process_inputs()
     4. Fires change callback if selection differs from the previous cycle
     5. Operators can change the selection in Elastic in real-time
@@ -137,7 +137,7 @@ class LoggedDashboardChooser[T](LoggedNetworkInput):
 
     auto_chooser.on_change(on_mode_change)
 
-    # In autonomous_init()
+    # In autonomous_start()
     selected = auto_chooser.get_selected()
 
     # Rest of operation is automatic:
@@ -429,7 +429,7 @@ class LoggedDashboardChooser[T](LoggedNetworkInput):
         """
         # In normal mode, read from the Selectable; in replay mode, read from log
         if not Logger.is_replay():
-            self.selected_value = self.selectable.get_selected()
+            self.selected_value = self.selectable.get_selected_name()
 
         # Normalize: convert None to empty string for consistency
         if self.selected_value is None:

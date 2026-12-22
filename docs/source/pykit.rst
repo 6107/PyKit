@@ -99,3 +99,27 @@ pykit.logvalue module
    :members:
    :show-inheritance:
    :undoc-members:
+
+pykit.logfileutil module
+------------------------
+
+.. automodule:: pykit.logfileutil
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+pykit.telemetry_bridge module
+-----------------------------
+
+.. automodule:: pykit.telemetry_bridge
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+pykit.version module
+--------------------
+
+.. automodule:: pykit.version
+   :members:
+   :show-inheritance:
+   :undoc-members:

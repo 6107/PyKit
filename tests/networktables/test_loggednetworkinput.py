@@ -46,6 +46,7 @@ def test_remove_slash_smartdashboard_path():
 
 def test_loggednetworkinput_subclass_inherits_prefix():
     """Verify subclasses inherit prefix."""
+
     class CustomInput(LoggedNetworkInput):
         pass
 
@@ -89,6 +90,5 @@ def test_loggednetworkinput_periodic_callable():
 
 def test_loggednetworkinput_class_attribute():
     """Verify prefix is a class attribute."""
-    assert hasattr(LoggedNetworkInput, 'prefix')
+    assert hasattr(LoggedNetworkInput, "prefix")
     assert isinstance(LoggedNetworkInput.prefix, str)
-

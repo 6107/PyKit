@@ -13,7 +13,12 @@ project = "pykit"
 # pylint: disable=redefined-builtin
 copyright = "2025, Westwood Robotics"
 author = "Westwood Robotics"
-release = "0.2.0"
+try:
+    from importlib.metadata import version as _dist_version
+
+    release = _dist_version("robotpy-pykit")
+except Exception:  # package not installed (plain source checkout)
+    release = "2027.1.0b1.post1"
 
 sys.path.insert(0, os.path.abspath("../../src"))
 

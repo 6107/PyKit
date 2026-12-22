@@ -77,7 +77,14 @@ This allows compact storage and easy serial replay.
 """
 
 from hal import AllianceStationID, RobotMode
-from wpilib import Alliance, DriverStationBackend, MatchType, POVDirection
+from wpilib import (
+    Alliance,
+    DriverStationBackend,
+    MatchState,
+    MatchType,
+    POVDirection,
+    RobotState,
+)
 from wpilib.simulation import DriverStationSim
 
 from pykit.logtable import LogTable
@@ -191,57 +198,90 @@ class LoggedDriverStation:
             ```
         """
         # Capture alliance and station information
-        alliance = DriverStationBackend.get_alliance()
-        location = DriverStationBackend.get_location()
+        alliance = MatchState.get_alliance()
+        location = MatchState.get_location()
         # Encode alliance station as single integer (0=none, 1-3=red, 4-6=blue)
-        station = 0 if location is None or alliance is None else (location + (3 if alliance == Alliance.BLUE else 0))
+        station = (
+            0
+            if location is None or alliance is None
+            else (location + (3 if alliance == Alliance.BLUE else 0))
+        )
 
         # Save match information
         table.put("AllianceStation", station)
-        table.put("EventName", DriverStationBackend.get_event_name())
-        table.put("GameSpecificMessage", DriverStationBackend.get_game_data() or "")
-        table.put("MatchNumber", DriverStationBackend.get_match_number())
-        table.put("ReplayNumber", DriverStationBackend.get_replay_number())
-        table.put("MatchType", DriverStationBackend.get_match_type().value)
-        table.put("MatchTime", DriverStationBackend.get_match_time())
+        table.put("EventName", MatchState.get_event_name())
+        table.put("GameSpecificMessage", MatchState.get_game_data() or "")
+        table.put("MatchNumber", MatchState.get_match_number())
+        table.put("ReplayNumber", MatchState.get_replay_number())
+        table.put("MatchType", MatchState.get_match_type().value)
+        table.put("MatchTime", MatchState.get_match_time())
 
-        # Save robot mode state flags. 2027 replaces the autonomous/test flags with a RobotMode and an OpMode.
-        robot_mode = DriverStationBackend.get_robot_mode()
-        table.put("Enabled", DriverStationBackend.is_enabled())
+        # Save robot mode state flags. 2027 moved this state to RobotState and replaces
+        # the autonomous/test flags with a RobotMode and an OpMode.
+        robot_mode = RobotState.get_robot_mode()
+        table.put("Enabled", RobotState.is_enabled())
         table.put("RobotMode", int(robot_mode.value))
-        table.put("OpMode", DriverStationBackend.get_opmode())
+        table.put("OpMode", RobotState.get_opmode())
         table.put("Autonomous", robot_mode == RobotMode.AUTONOMOUS)
         table.put("Teleop", robot_mode == RobotMode.TELEOPERATED)
         table.put("Utility", robot_mode == RobotMode.UTILITY)
-        table.put("EmergencyStop", DriverStationBackend.is_e_stopped())
-        table.put("FMSAttached", DriverStationBackend.is_fms_attached())
-        table.put("DSAttached", DriverStationBackend.is_ds_attached())
+        table.put("EmergencyStop", RobotState.is_e_stopped())
+        table.put("FMSAttached", RobotState.is_fms_attached())
+        table.put("DSAttached", RobotState.is_ds_attached())
 
         # Log all joystick data for each port
         for i in range(DriverStationBackend.JOYSTICK_PORTS):
             joystick_table = table.get_sub_table(f"Joystick{i}")
 
             # Save joystick metadata
-            joystick_table.put("Name", DriverStationBackend.get_joystick_name(i).strip())
-            joystick_table.put("GamepadType", int(DriverStationBackend.get_joystick_gamepad_type(i)))
-            joystick_table.put("IsGamepad", DriverStationBackend.get_joystick_is_gamepad(i))
+            joystick_table.put(
+                "Name", DriverStationBackend.get_joystick_name(i).strip()
+            )
+            joystick_table.put(
+                "GamepadType", int(DriverStationBackend.get_joystick_gamepad_type(i))
+            )
+            joystick_table.put(
+                "IsGamepad", DriverStationBackend.get_joystick_is_gamepad(i)
+            )
 
             # Buttons: availability mask, highest index and the pressed-state bitmask
-            joystick_table.put("ButtonsAvailable", DriverStationBackend.get_stick_buttons_available(i))
-            joystick_table.put("ButtonCount", DriverStationBackend.get_stick_buttons_maximum_index(i) + 1)
-            joystick_table.put("ButtonValues", DriverStationBackend.get_stick_buttons(i))
+            joystick_table.put(
+                "ButtonsAvailable", DriverStationBackend.get_stick_buttons_available(i)
+            )
+            joystick_table.put(
+                "ButtonCount",
+                DriverStationBackend.get_stick_buttons_maximum_index(i) + 1,
+            )
+            joystick_table.put(
+                "ButtonValues", DriverStationBackend.get_stick_buttons(i)
+            )
 
             # POVs: availability mask plus the direction of each POV up to the highest index
-            joystick_table.put("POVsAvailable", DriverStationBackend.get_stick_povs_available(i))
+            joystick_table.put(
+                "POVsAvailable", DriverStationBackend.get_stick_povs_available(i)
+            )
             pov_count = DriverStationBackend.get_stick_povs_maximum_index(i) + 1
-            pov_values = [int(DriverStationBackend.get_stick_pov(i, j).value) for j in range(pov_count)]
-            joystick_table.put_value("POVs", LogValue.with_type(LogValue.LoggableType.IntegerArray, pov_values))
+            pov_values = [
+                int(DriverStationBackend.get_stick_pov(i, j).value)
+                for j in range(pov_count)
+            ]
+            joystick_table.put_value(
+                "POVs",
+                LogValue.with_type(LogValue.LoggableType.IntegerArray, pov_values),
+            )
 
             # Axes: availability mask plus the value of each axis up to the highest index
-            joystick_table.put("AxesAvailable", DriverStationBackend.get_stick_axes_available(i))
+            joystick_table.put(
+                "AxesAvailable", DriverStationBackend.get_stick_axes_available(i)
+            )
             axis_count = DriverStationBackend.get_stick_axes_maximum_index(i) + 1
-            axis_values = [DriverStationBackend.get_stick_axis(i, j) for j in range(axis_count)]
-            joystick_table.put_value("AxisValues", LogValue.with_type(LogValue.LoggableType.DoubleArray, axis_values))
+            axis_values = [
+                DriverStationBackend.get_stick_axis(i, j) for j in range(axis_count)
+            ]
+            joystick_table.put_value(
+                "AxisValues",
+                LogValue.with_type(LogValue.LoggableType.DoubleArray, axis_values),
+            )
 
     @classmethod
     def replay_from_log(cls, table: LogTable) -> None:
@@ -319,7 +359,9 @@ class LoggedDriverStation:
         """
         # Restore alliance station (decode 0-6 back to alliance + location)
         DriverStationSim.set_alliance_station_id(
-            AllianceStationID(table.get("AllianceStation", AllianceStationID.RED_1.value))
+            AllianceStationID(
+                table.get("AllianceStation", AllianceStationID.RED_1.value)
+            )
         )
 
         # Restore match information
@@ -332,7 +374,9 @@ class LoggedDriverStation:
 
         # Restore robot mode state flags
         DriverStationSim.set_enabled(table.get("Enabled", False))
-        DriverStationSim.set_robot_mode(RobotMode(table.get("RobotMode", RobotMode.UNKNOWN.value)))
+        DriverStationSim.set_robot_mode(
+            RobotMode(table.get("RobotMode", RobotMode.UNKNOWN.value))
+        )
         DriverStationSim.set_e_stop(table.get("EmergencyStop", False))
         DriverStationSim.set_fms_attached(table.get("FMSAttached", False))
         ds_attached = table.get("DSAttached", False)
@@ -345,22 +389,36 @@ class LoggedDriverStation:
             # Buttons: replay the pressed state of each available button
             button_count = joystick_table.get("ButtonCount", 0)
             button_values = joystick_table.get("ButtonValues", 0)
-            DriverStationSim.set_joystick_buttons_available(i, joystick_table.get("ButtonsAvailable", 0))
-            DriverStationSim.set_joystick_buttons_maximum_index(i, max(button_count - 1, 0))
+            DriverStationSim.set_joystick_buttons_available(
+                i, joystick_table.get("ButtonsAvailable", 0)
+            )
+            DriverStationSim.set_joystick_buttons_maximum_index(
+                i, max(button_count - 1, 0)
+            )
             for j in range(button_count):
-                DriverStationSim.set_joystick_button(i, j, bool(button_values & (1 << j)))
+                DriverStationSim.set_joystick_button(
+                    i, j, bool(button_values & (1 << j))
+                )
 
             # POVs
             pov_values = joystick_table.get("POVs", [])
-            DriverStationSim.set_joystick_povs_available(i, joystick_table.get("POVsAvailable", 0))
-            DriverStationSim.set_joystick_povs_maximum_index(i, max(len(pov_values) - 1, 0))
+            DriverStationSim.set_joystick_povs_available(
+                i, joystick_table.get("POVsAvailable", 0)
+            )
+            DriverStationSim.set_joystick_povs_maximum_index(
+                i, max(len(pov_values) - 1, 0)
+            )
             for j, pov in enumerate(pov_values):
                 DriverStationSim.set_joystick_pov(i, j, POVDirection(pov))
 
             # Axes
             axis_values = joystick_table.get("AxisValues", [])
-            DriverStationSim.set_joystick_axes_available(i, joystick_table.get("AxesAvailable", 0))
-            DriverStationSim.set_joystick_axes_maximum_index(i, max(len(axis_values) - 1, 0))
+            DriverStationSim.set_joystick_axes_available(
+                i, joystick_table.get("AxesAvailable", 0)
+            )
+            DriverStationSim.set_joystick_axes_maximum_index(
+                i, max(len(axis_values) - 1, 0)
+            )
             for j, axis_val in enumerate(axis_values):
                 DriverStationSim.set_joystick_axis(i, j, axis_val)
 

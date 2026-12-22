@@ -1,4 +1,3 @@
-
 import constants
 from commands2 import Subsystem
 from commands2.sysid import SysIdRoutine

@@ -251,7 +251,12 @@ class LogValue:
                 raise TypeError(f"Unsupported type for LogValue: {type(value)}")
 
     @staticmethod
-    def with_type(log_type: LogValue.LoggableType, data: Any, type_str: str = "", unit: str | None = None) -> LogValue:
+    def with_type(
+        log_type: LogValue.LoggableType,
+        data: Any,
+        type_str: str = "",
+        unit: str | None = None,
+    ) -> LogValue:
         """
         Create a LogValue with an explicitly specified type (advanced use).
 

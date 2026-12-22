@@ -10,7 +10,9 @@ class TestDefaults:
     def test_default_is_empty_string(self):
         assert LoggedNetworkString("Key").value == ""
 
-    @pytest.mark.parametrize("default", ["", "Idle", "Team 6107 ロボット", "a/b c", "x" * 1000])
+    @pytest.mark.parametrize(
+        "default", ["", "Idle", "Team 6107 ロボット", "a/b c", "x" * 1000]
+    )
     def test_explicit_default(self, default):
         assert LoggedNetworkString("Key", default).value == default
 

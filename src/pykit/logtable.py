@@ -161,7 +161,9 @@ class LogTable:  # pylint: disable=too-many-public-methods
         """
         self.timestamp = timestamp
 
-    def write_allowed(self, key: str, log_type: LogValue.LoggableType, custom_type: str) -> bool:
+    def write_allowed(
+        self, key: str, log_type: LogValue.LoggableType, custom_type: str
+    ) -> bool:
         """
         Validate that a write operation is type-consistent with existing entries.
 
@@ -189,11 +191,15 @@ class LogTable:  # pylint: disable=too-many-public-methods
             return True
 
         if currentVal.log_type != log_type:
-            print(f"Failed to write {key}:\nAttempted {log_type} but type is {currentVal.log_type}")
+            print(
+                f"Failed to write {key}:\nAttempted {log_type} but type is {currentVal.log_type}"
+            )
             return False
 
         if custom_type != currentVal.custom_type:
-            print(f"Failed to write {key}:\nAttempted {custom_type} but type is {currentVal.custom_type}")
+            print(
+                f"Failed to write {key}:\nAttempted {custom_type} but type is {currentVal.custom_type}"
+            )
             return False
         return True
 
@@ -295,7 +301,12 @@ class LogTable:  # pylint: disable=too-many-public-methods
             if dataclasses.is_dataclass(value) and not isinstance(value, type):
                 # AdvantageKit "Record" equivalent: each field becomes a sub-key
                 for field_ in dataclasses.fields(value):
-                    self.put(f"{key}/{field_.name}", getattr(value, field_.name), type_str, unit)
+                    self.put(
+                        f"{key}/{field_.name}",
+                        getattr(value, field_.name),
+                        type_str,
+                        unit,
+                    )
                 return
             if isinstance(value, enum.Enum):
                 # Enums are logged by name (AdvantageKit behavior)
@@ -312,8 +323,15 @@ class LogTable:  # pylint: disable=too-many-public-methods
             if hasattr(value, "WPIStruct"):
                 # Handle WPILib struct types - serialize and add schema
                 self.add_struct_schema(value, set())
-                log_value = LogValue(wpistruct.pack(value), "struct:" + wpistruct.get_type_name(value.__class__))
-            elif hasattr(value, "__iter__") and len(value) > 0 and hasattr(value[0], "WPIStruct"):
+                log_value = LogValue(
+                    wpistruct.pack(value),
+                    "struct:" + wpistruct.get_type_name(value.__class__),
+                )
+            elif (
+                hasattr(value, "__iter__")
+                and len(value) > 0
+                and hasattr(value[0], "WPIStruct")
+            ):
                 # Handle arrays of struct types
                 self.add_struct_schema(value[0], set())
                 log_value = LogValue(
@@ -610,7 +628,9 @@ class LogTable:  # pylint: disable=too-many-public-methods
         except KeyError:
             return default
 
-    def get_2d_array(self, key: str, default: list[list[Any]] | None = None) -> list[list[Any]] | None:
+    def get_2d_array(
+        self, key: str, default: list[list[Any]] | None = None
+    ) -> list[list[Any]] | None:
         """
         Read a 2D array written by ``put`` (``key/length`` plus ``key/<i>`` rows).
 
@@ -618,7 +638,10 @@ class LogTable:  # pylint: disable=too-many-public-methods
         """
         if (self.prefix + key + "/length") not in self.data:
             return default
-        return [self.get(f"{key}/{index}", []) for index in range(self.get_integer(key + "/length", 0))]
+        return [
+            self.get(f"{key}/{index}", [])
+            for index in range(self.get_integer(key + "/length", 0))
+        ]
 
     def get_all(self, subtable_only: bool = False) -> dict[str, LogValue]:
         """
@@ -640,7 +663,11 @@ class LogTable:  # pylint: disable=too-many-public-methods
         """
         if not subtable_only:
             return self.data
-        return {key: value for key, value in self.data.items() if key.startswith(self.prefix)}
+        return {
+            key: value
+            for key, value in self.data.items()
+            if key.startswith(self.prefix)
+        }
 
     def get_sub_table(self, subtable_prefix: str) -> LogTable:
         """

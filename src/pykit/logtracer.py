@@ -169,7 +169,7 @@ class LogTracer:
         reset_outer() must be paired with exactly one record_total().
 
         Call this method at the beginning of a major operation (e.g., robot_periodic,
-        autonomous_init, teleop_periodic) to define a new block of code to profile.
+        autonomous_start, teleop_periodic) to define a new block of code to profile.
         This captures the current monotonic time as the reference point for the entire
         operation and resets the inner timer for the first phase.
 
@@ -279,7 +279,10 @@ class LogTracer:
             - Recommended to record() after each subsystem update for full visibility
         """
         now = RobotController.get_monotonic_time()
-        Logger.record_output(f"LogTracer/{cls._prefix}/{action}MS", (now - cls._inner_start) / 1_000_000.0)
+        Logger.record_output(
+            f"LogTracer/{cls._prefix}/{action}MS",
+            (now - cls._inner_start) / 1_000_000.0,
+        )
         cls._inner_start = now
 
     @classmethod
@@ -335,7 +338,9 @@ class LogTracer:
             - Recommended to use in conjunction with record() for best insights
         """
         now = RobotController.get_monotonic_time()
-        Logger.record_output(f"LogTracer/{cls._prefix}/TotalMS", (now - cls._outer_start) / 1_000_000.0)
+        Logger.record_output(
+            f"LogTracer/{cls._prefix}/TotalMS", (now - cls._outer_start) / 1_000_000.0
+        )
 
         # Close this block and resume the enclosing one, if any
         if cls._parents:

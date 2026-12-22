@@ -250,7 +250,11 @@ def test_put_table_type_change_skipped(sim, tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         w.put_table(make_table(2000, a=1))
     assert "changed from" in caplog.text
-    assert not [c for c in w.log.calls[before:] if c[0] == "append_integer" and c[1] == w.entry_ids["/a"]]
+    assert not [
+        c
+        for c in w.log.calls[before:]
+        if c[0] == "append_integer" and c[1] == w.entry_ids["/a"]
+    ]
 
 
 def test_put_table_units(sim, tmp_path):
@@ -285,7 +289,9 @@ def test_put_table_new_entry_without_unit_keeps_units_empty(sim, tmp_path):
 
 def fixed_clock(monkeypatch, values):
     it = iter(values)
-    monkeypatch.setattr(mod.RobotController, "get_monotonic_time", staticmethod(lambda: next(it)))
+    monkeypatch.setattr(
+        mod.RobotController, "get_monotonic_time", staticmethod(lambda: next(it))
+    )
 
 
 def test_rename_sim_with_match_and_event(sim, tmp_path, monkeypatch):
@@ -338,7 +344,10 @@ def test_rename_foreground_renames_file(sim, tmp_path, monkeypatch):
     w.put_table(t)
     assert not old.exists()
     assert (tmp_path / w.filename).exists()
-    assert w.filename.endswith(".wpilog") and w.filename != f"pykit_{w.random_identifier}.wpilog"
+    assert (
+        w.filename.endswith(".wpilog")
+        and w.filename != f"pykit_{w.random_identifier}.wpilog"
+    )
 
 
 def test_no_rename_when_filename_given(sim, tmp_path):

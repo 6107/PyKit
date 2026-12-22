@@ -80,20 +80,25 @@ class LoggedRobot(TimedCommandRobot):
         super().__init__(period=period, scheduler_offset=scheduler_offset)
 
         # Traditional Commands V2 Scheduler
-        self._scheduler = CommandScheduler.get_instance()
+        self._command_scheduler = CommandScheduler.get_instance()
+        # Not named _scheduler/_overrun_callback: TimedCommandRobot stores its own callables under those names
         self.set_scheduler(self._run_command_scheduler)
 
         # During startup, use a large watchdog timeout
-        self._watchdog_timeout = max(watchdog_timeout or period * DEFAULT_OVERRUN_MULTIPLIER, period)
+        self._watchdog_timeout = max(
+            watchdog_timeout or period * DEFAULT_OVERRUN_MULTIPLIER, period
+        )
         self.set_watchdog_timeout(5.0)
 
         # For overrun monitoring
-        self.set_overrun_callback(self._overrun_callback)
+        self.set_overrun_callback(self._on_overrun)
         self._overrun_count: int = 0
 
         self._period = period
         self._is_simulation = RobotBase.is_simulation()
-        self._init_end: int = 0  # monotonic timestamp (nanoseconds) when robot_init() completes
+        self._init_end: int = (
+            0  # monotonic timestamp (nanoseconds) when robot_init() completes
+        )
 
         # TODO: Dig into 'report_usage'
         report_usage("Framework", "pykit_LoggedRobot")
@@ -127,10 +132,6 @@ class LoggedRobot(TimedCommandRobot):
             # Execute one-time initialization
             self.robot_init()
 
-            # Initialize simulation physics if running in simulation
-            if self._is_simulation:
-                self.simulation_init()
-
             self._init_end = RobotController.get_monotonic_time()
             Logger.periodic_after_user(self._init_end, 0)
             print("Robot startup complete!")
@@ -140,7 +141,7 @@ class LoggedRobot(TimedCommandRobot):
             try:
                 self.set_watchdog_timeout(self._watchdog_timeout)
 
-                super().start_competition()  # runs until end_competition()
+                super().start_competition()  # also invokes simulation_start(); runs until end_competition()
 
             except Exception as exc:
                 exception = exc
@@ -172,10 +173,14 @@ class LoggedRobot(TimedCommandRobot):
         """
         Called from the base TimedCommandRobot just after calling the user_loop.
         """
-        with contextlib.suppress(Exception):  # HACK: exception work around when in match (FMS Active)
-            Logger.periodic_after_user(int(timing.user_time * 1e6), int(timing.pre_user_time * 1e6))
+        with contextlib.suppress(
+            Exception
+        ):  # HACK: exception work around when in match (FMS Active)
+            Logger.periodic_after_user(
+                int(timing.user_time * 1e6), int(timing.pre_user_time * 1e6)
+            )
 
-    def _overrun_callback(self, _overrun_info: OverrunInfo, *_args, **_kwargs) -> None:
+    def _on_overrun(self, _overrun_info: OverrunInfo, *_args, **_kwargs) -> None:
         self._overrun_count += 1
 
     def report_loop_overrun(self, *_args, **_kwargs) -> None:
@@ -185,6 +190,6 @@ class LoggedRobot(TimedCommandRobot):
         # Start LogTracer profiling for this cycle
         LogTracer.reset_outer("CommandScheduler")
         try:
-            self._scheduler.run()
+            self._command_scheduler.run()
         finally:
             LogTracer.record_total()

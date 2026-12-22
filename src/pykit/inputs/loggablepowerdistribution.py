@@ -184,7 +184,9 @@ class LoggedPowerDistribution:
         self.can_port = can_port
 
         # Create WPILib PowerDistribution object for hardware communication
-        self.distribution = PowerDistribution(self.can_port, self.module_id, self.module_type)
+        self.distribution = PowerDistribution(
+            self.can_port, self.module_id, self.module_type
+        )
 
     @classmethod
     def get_instance(cls) -> LoggedPowerDistribution:

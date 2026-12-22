@@ -21,17 +21,14 @@ def reset_state():
 def controller():
     with patch.object(mod, "RobotController") as rc:
         rc.get_serial_number.return_value = "ABC123"
-        rc.get_comments.return_value = "hello"
         rc.get_team_number.return_value = 6107
         rc.is_sys_active.return_value = True
         rc.get_battery_voltage.return_value = 12.0
         rc.is_browned_out.return_value = False
         rc.get_comms_disable_count.return_value = 2
-        rc.get_rsl_state.return_value = True
         rc.is_system_time_valid.return_value = True
         rc.get_cpu_temp.return_value = 40.0
         rc.get_enabled_3v3.return_value = True
-        rc.get_voltage_3v3.return_value = 3.3
         rc.get_current_3v3.return_value = 0.5
         rc.get_fault_count_3v3.return_value = 0
         yield rc
@@ -45,7 +42,12 @@ def nt():
 
 
 def conn(remote_id):
-    return SimpleNamespace(remote_id=remote_id, remote_ip="10.0.0.2", remote_port=5810, protocol_version=0x0401)
+    return SimpleNamespace(
+        remote_id=remote_id,
+        remote_ip="10.0.0.2",
+        remote_port=5810,
+        protocol_version=0x0401,
+    )
 
 
 def test_first_pass_logs_static_info_health_and_nt(controller, nt):
@@ -53,7 +55,7 @@ def test_first_pass_logs_static_info_health_and_nt(controller, nt):
     LoggedSystemStats.save_to_table(table)
 
     assert table.get("SerialNumber", None) == "ABC123"
-    assert table.get("Comments", None) == "hello"
+    assert table.get("Comments", None) is None
     assert table.get("TeamNumber", None) == 6107
     assert table.get("SystemActive", None) is True
     assert table.get("BatteryVoltage", None) == 12.0

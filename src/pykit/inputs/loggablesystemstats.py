@@ -20,7 +20,7 @@ Logged System Statistics Module for Robot Health Monitoring
 This module provides LoggedSystemStats, a utility for capturing and logging robot
 system statistics including:
 - RoboRIO/FPGA hardware information (version, revision, serial number)
-- System health metrics (brownout state, communications status, RSL state)
+- System health metrics (brownout state, communications status)
 - NetworkTables client connections and their connectivity status
 
 The statistics are captured with adaptive frequency to balance telemetry detail
@@ -33,8 +33,8 @@ Typical Usage:
     LoggedSystemStats.save_to_table(entry.get_sub_table("SystemStats"))
 
 Data Captured:
-- Hardware: FPGA version, revision, serial number, team number, comments
-- Health: System active, brownout state, comms disabled count, RSL state, time valid
+- Hardware: FPGA version, revision, serial number, team number
+- Health: System active, brownout state, comms disabled count, time valid, CPU/RAM/storage
 - Networking: Connected clients with IP address, port, protocol version
 
 All timing is based on 50 Hz periodic calls (20 ms cycle time).
@@ -63,14 +63,12 @@ class LoggedSystemStats:
        - FPGA Revision: Hardware revision number
        - Serial Number: Unique roboRIO identifier
        - Team Number: FRC team code
-       - Comments: User-defined system description
        - FPGA Button: Manual override button state
 
     2. System Health (captured every ~4 second, 200 cycle interval):
        - System Active: Whether the roboRIO is running normally
        - Brownout State: Whether a brownout (voltage sag) is occurring
        - Comms Disabled Count: Number of times communication was disabled
-       - RSL State: Status of the Robot Signal Light (indicator LED)
        - System Time Valid: Whether the system clock is synchronized
 
     3. NetworkTables Connections (captured every ~10 second, 500 cycle interval):
@@ -146,7 +144,6 @@ class LoggedSystemStats:
         1. Pass 0 (First call, ~0 ms into match):
            - Serial Number (unique roboRIO identifier)
            - Team Number
-           - User Comments
            - FPGA Manual Button State
            These are static for the entire match, so logged once.
 
@@ -154,7 +151,6 @@ class LoggedSystemStats:
            - System Active: Normal operation indicator
            - Brownout State: Voltage sag detection
            - Comms Disabled Count: Communication failure tracking
-           - RSL State: Robot Signal Light status
            - System Time Valid: Clock synchronization status
            These metrics change infrequently but indicate system health issues.
 
@@ -191,12 +187,10 @@ class LoggedSystemStats:
         ```
         SystemStats/
         ├── SerialNumber (str) - One-time, first call
-        ├── Comments (str)
         ├── TeamNumber (int)
         ├── SystemActive (bool) - Every 4 seconds
         ├── BrownedOut (bool)
         ├── CommsDisabledCount (int)
-        ├── RSLState (bool)
         ├── SystemTimeValid (bool)
         └── NTClients/ - Every 10 seconds
             └── [remote_id]/
@@ -244,11 +238,9 @@ class LoggedSystemStats:
         if cls.save_pass == 0:
             # for some reason these return tuples of length 2, take the first element
             # This is a legacy artifact from C++ HAL bindings
-            print("TODO: Some stuff no longer supported in 2027")
             table.put("SerialNumber", RobotController.get_serial_number())
             table.put("Versions/pykit", pykit_version())
             table.put("Versions/WPILib", wpilib_version())
-            table.put("Comments", RobotController.get_comments())
             table.put("TeamNumber", RobotController.get_team_number())
 
         # These capture system health at about once every 4 seconds (200 passes @ 50 Hz)
@@ -257,14 +249,16 @@ class LoggedSystemStats:
             table.put("BatteryVoltage", RobotController.get_battery_voltage())
             table.put("BrownedOut", RobotController.is_browned_out())
             table.put("CommsDisabledCount", RobotController.get_comms_disable_count())
-            table.put("RSLState", RobotController.get_rsl_state())
             table.put("EpochTimeValid", RobotController.is_system_time_valid())
 
             # table.put("CANStatus", RobotController.get_can_status())
             table.put("CPU/Temperature", RobotController.get_cpu_temp())
+            table.put("CPU/Utilization", RobotController.get_cpu_utilization())
+            table.put("RAMAvailable", RobotController.get_ram_available())
+            table.put("StorageAvailable", RobotController.get_storage_available())
+            table.put("BrownoutCount", RobotController.get_brownout_count())
 
             table.put("3v3Enabled", RobotController.get_enabled_3v3())
-            table.put("3v3CurrentVolts", RobotController.get_voltage_3v3())
             table.put("3v3Current", RobotController.get_current_3v3())
             table.put("3v3FaultCount", RobotController.get_fault_count_3v3())
 

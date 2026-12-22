@@ -147,7 +147,11 @@ class TestAutoLogOutputManagerPublish:
         mock_table = MagicMock()
 
         AutoLogOutputManager.register_member(
-            type(mock_instance), "get_speed", True, LogValue.LoggableType.Float, key="speed"
+            type(mock_instance),
+            "get_speed",
+            True,
+            LogValue.LoggableType.Float,
+            key="speed",
         )
         AutoLogOutputManager.publish(mock_instance, mock_table)
 
@@ -161,7 +165,11 @@ class TestAutoLogOutputManagerPublish:
         mock_table = MagicMock()
 
         AutoLogOutputManager.register_member(
-            type(mock_instance), "speed", False, LogValue.LoggableType.Float, key="speed"
+            type(mock_instance),
+            "speed",
+            False,
+            LogValue.LoggableType.Float,
+            key="speed",
         )
         AutoLogOutputManager.publish(mock_instance, mock_table)
 
@@ -181,7 +189,7 @@ class TestAutoLogOutputManagerPublish:
         # Should use "speed" as the key
         mock_table.put_value.assert_called()
 
-    @patch('pykit.autolog.gc')
+    @patch("pykit.autolog.gc")
     def test_publish_all_discovers_instances_from_gc(self, mock_gc):
         """Verify publish_all discovers instances using garbage collector."""
         mock_instance = MagicMock()
@@ -189,11 +197,9 @@ class TestAutoLogOutputManagerPublish:
         mock_gc.get_referrers.return_value = [mock_instance]
         mock_table = MagicMock()
 
-        AutoLogOutputManager.register_member(
-            type(mock_instance), "method1", True, None
-        )
+        AutoLogOutputManager.register_member(type(mock_instance), "method1", True, None)
 
-        with patch.object(AutoLogOutputManager, 'publish'):
+        with patch.object(AutoLogOutputManager, "publish"):
             AutoLogOutputManager.publish_all(mock_table)
 
         mock_gc.get_referrers.assert_called()
@@ -204,7 +210,7 @@ class TestAutoLogOutputManagerPublish:
         mock_table = MagicMock()
         instances = [mock_instance]
 
-        with patch.object(AutoLogOutputManager, 'publish'):
+        with patch.object(AutoLogOutputManager, "publish"):
             AutoLogOutputManager.publish_all(mock_table, instances)
 
         # Should not use garbage collector when instances provided
@@ -216,7 +222,7 @@ class TestAutoLogOutputManagerPublish:
         AutoLogOutputManager.root_cache = [cached_instance]
         mock_table = MagicMock()
 
-        with patch.object(AutoLogOutputManager, 'publish'):
+        with patch.object(AutoLogOutputManager, "publish"):
             AutoLogOutputManager.publish_all(mock_table)
 
         # Verify it used the cache instead of fetching from gc
@@ -227,6 +233,7 @@ class TestAutologDecorator:
 
     def test_autolog_adds_to_log_method(self):
         """Verify autolog decorator adds to_log method to dataclass."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -238,6 +245,7 @@ class TestAutologDecorator:
 
     def test_autolog_adds_from_log_method(self):
         """Verify autolog decorator adds from_log method to dataclass."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -249,6 +257,7 @@ class TestAutologDecorator:
 
     def test_to_log_serializes_float_field(self):
         """Verify to_log serializes float field to LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -263,6 +272,7 @@ class TestAutologDecorator:
 
     def test_to_log_serializes_multiple_fields(self):
         """Verify to_log serializes all fields."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -278,6 +288,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_float_field(self):
         """Verify from_log deserializes float field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -293,6 +304,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_boolean_field(self):
         """Verify from_log deserializes boolean field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -308,6 +320,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_string_field(self):
         """Verify from_log deserializes string field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -323,6 +336,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_integer_field(self):
         """Verify from_log deserializes integer field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -338,6 +352,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_list_of_floats(self):
         """Verify from_log deserializes list[float] field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -357,6 +372,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_list_of_booleans(self):
         """Verify from_log deserializes list[bool] field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -376,6 +392,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_list_of_strings(self):
         """Verify from_log deserializes list[str] field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -395,6 +412,7 @@ class TestAutologDecorator:
 
     def test_from_log_deserializes_list_of_integers(self):
         """Verify from_log deserializes list[int] field from LogTable."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -414,7 +432,8 @@ class TestAutologDecorator:
 
     def test_autolog_registers_with_input_manager(self):
         """Verify autolog registers instance with AutoLogInputManager."""
-        with patch.object(AutoLogInputManager, 'register_class') as mock_register:
+        with patch.object(AutoLogInputManager, "register_class") as mock_register:
+
             @autolog
             @dataclass
             class TestClass:
@@ -427,6 +446,7 @@ class TestAutologDecorator:
 
     def test_to_log_with_nested_autolog_dataclass(self):
         """Verify to_log recursively calls to_log on nested autolog dataclasses."""
+
         @autolog
         @dataclass
         class InnerClass:
@@ -452,6 +472,7 @@ class TestAutologDecorator:
 
     def test_from_log_with_nested_autolog_dataclass(self):
         """Verify from_log recursively calls from_log on nested autolog dataclasses."""
+
         @autolog
         @dataclass
         class InnerClass:
@@ -479,6 +500,7 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_attaches_metadata_to_method(self):
         """Verify autolog_output attaches metadata to decorated method."""
+
         @autolog_output("test/key")
         def test_method():
             pass
@@ -488,6 +510,7 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_stores_is_method_flag(self):
         """Verify autolog_output sets is_method to True for methods."""
+
         @autolog_output("test/key")
         def test_method():
             pass
@@ -496,14 +519,18 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_stores_log_type(self):
         """Verify autolog_output stores log_type parameter."""
+
         @autolog_output("test/key", log_type=LogValue.LoggableType.Float)
         def test_method():
             pass
 
-        assert test_method.autolog_output_info["log_type"] == LogValue.LoggableType.Float
+        assert (
+            test_method.autolog_output_info["log_type"] == LogValue.LoggableType.Float
+        )
 
     def test_autolog_output_stores_custom_type(self):
         """Verify autolog_output stores custom_type parameter."""
+
         @autolog_output("test/key", custom_type="custom_type_string")
         def test_method():
             pass
@@ -512,6 +539,7 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_stores_unit(self):
         """Verify autolog_output stores unit parameter."""
+
         @autolog_output("test/key", unit="m/s")
         def test_method():
             pass
@@ -520,6 +548,7 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_default_values(self):
         """Verify autolog_output uses default values when not specified."""
+
         @autolog_output("test/key")
         def test_method():
             pass
@@ -531,6 +560,7 @@ class TestAutologOutputDecorator:
 
     def test_autolog_output_returns_decorated_function(self):
         """Verify autolog_output returns the original function."""
+
         def original_method():
             return 42
 
@@ -544,6 +574,7 @@ class TestAutologgableOutputDecorator:
 
     def test_autologgable_output_sets_auto_log_flag(self):
         """Verify autologgable_output sets _do_autolog flag on class."""
+
         @autologgable_output
         class TestClass:
             pass
@@ -553,6 +584,7 @@ class TestAutologgableOutputDecorator:
 
     def test_autologgable_output_discovers_autolog_output_methods(self):
         """Verify autologgable_output discovers methods decorated with @autolog_output."""
+
         @autologgable_output
         class TestClass:
             @autolog_output("test/speed")
@@ -581,6 +613,7 @@ class TestAutologgableOutputDecorator:
 
     def test_autologgable_output_preserves_class_functionality(self):
         """Verify autologgable_output doesn't break class functionality."""
+
         @autologgable_output
         class TestClass:
             def __init__(self, value):
@@ -628,6 +661,7 @@ def test_autolog_output_with_various_parameters(key, log_type, custom_type, unit
 )
 def test_autolog_from_log_with_various_types(field_type, value, mock_method, expected):
     """Verify from_log handles various scalar types correctly."""
+
     @autolog
     @dataclass
     class TestClass:
@@ -647,6 +681,7 @@ class TestAutologEdgeCases:
 
     def test_autolog_with_empty_dataclass(self):
         """Verify autolog handles empty dataclass."""
+
         @autolog
         @dataclass
         class EmptyClass:
@@ -660,6 +695,7 @@ class TestAutologEdgeCases:
 
     def test_autolog_with_many_fields(self):
         """Verify autolog handles dataclass with many fields."""
+
         @autolog
         @dataclass
         class ManyFieldsClass:
@@ -678,6 +714,7 @@ class TestAutologEdgeCases:
 
     def test_autolog_output_with_empty_key(self):
         """Verify autolog_output handles empty key."""
+
         @autolog_output("")
         def test_method():
             pass
@@ -686,6 +723,7 @@ class TestAutologEdgeCases:
 
     def test_autologgable_output_with_no_decorated_methods(self):
         """Verify autologgable_output handles class with no @autolog_output methods."""
+
         @autologgable_output
         class NoDecoratedClass:
             def regular_method(self):
@@ -695,6 +733,7 @@ class TestAutologEdgeCases:
 
     def test_autolog_from_log_with_missing_value(self):
         """Verify from_log handles missing values by using defaults."""
+
         @autolog
         @dataclass
         class TestClass:
@@ -709,9 +748,8 @@ class TestAutologEdgeCases:
         assert instance.value == 5.0
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
-
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 
 
 class TestFromLogStructsAndUnknownTypes:

@@ -4,25 +4,25 @@ from pykit.logtracer import LogTracer
 
 
 def logtracer_resetouter_sets_prefix():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=1000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=1000000):
         LogTracer.resetOuter("TestPrefix")
         assert LogTracer._prefix == "TestPrefix"
 
 
 def logtracer_resetouter_sets_outer_start_time():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=5000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=5000000):
         LogTracer.resetOuter("TestOp")
         assert LogTracer._outer_start == 5000000
 
 
 def logtracer_resetouter_initializes_inner_start():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=1000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=1000000):
         LogTracer.resetOuter("TestOp")
         assert LogTracer._inner_start == 1000000
 
 
 def logtracer_reset_updates_inner_start():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=2000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=2000000):
         LogTracer._outer_start = 1000000
         LogTracer.reset()
         assert LogTracer._inner_start == 2000000
@@ -30,18 +30,24 @@ def logtracer_reset_updates_inner_start():
 
 
 def logtracer_record_logs_phase_time_in_milliseconds():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 2000000]
         LogTracer.resetOuter("RobotPeriodic")
         mock_time.side_effect = [1000000, 3000000]
         LogTracer.record("DrivetrainUpdate")
-        mock_logger.assert_called_once_with("LogTracer/RobotPeriodic/DrivetrainUpdateMS", 2.0)
+        mock_logger.assert_called_once_with(
+            "LogTracer/RobotPeriodic/DrivetrainUpdateMS", 2.0
+        )
 
 
 def logtracer_record_resets_inner_timer():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput'):
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput"),
+    ):
         mock_time.side_effect = [1000000, 2000000, 3000000]
         LogTracer.resetOuter("TestOp")
         LogTracer.record("Phase1")
@@ -49,8 +55,10 @@ def logtracer_record_resets_inner_timer():
 
 
 def logtracer_record_formats_key_correctly():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 2000000, 3000000]
         LogTracer.resetOuter("MyOperation")
         LogTracer.record("PhaseOne")
@@ -60,8 +68,10 @@ def logtracer_record_formats_key_correctly():
 
 
 def logtracer_recordtotal_logs_total_time_from_outer_start():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 1000000, 6000000]
         LogTracer.resetOuter("RobotPeriodic")
         LogTracer.record("Phase1")
@@ -72,8 +82,10 @@ def logtracer_recordtotal_logs_total_time_from_outer_start():
 
 
 def logtracer_recordtotal_formats_key_with_totalms_suffix():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 1000000, 2000000]
         LogTracer.resetOuter("TestBlock")
         mock_logger.reset_mock()
@@ -84,8 +96,10 @@ def logtracer_recordtotal_formats_key_with_totalms_suffix():
 
 
 def logtracer_multiple_records_measure_sequential_phases():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 1000000, 2000000, 3000000, 4000000]
         LogTracer.resetOuter("RobotPeriodic")
         LogTracer.record("Phase1")
@@ -98,8 +112,10 @@ def logtracer_multiple_records_measure_sequential_phases():
 
 
 def logtracer_converts_microseconds_to_milliseconds():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [0, 0, 500000]
         LogTracer.resetOuter("Test")
         LogTracer.record("Half")
@@ -107,8 +123,10 @@ def logtracer_converts_microseconds_to_milliseconds():
 
 
 def logtracer_handles_zero_elapsed_time():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.return_value = 1000000
         LogTracer.resetOuter("Test")
         LogTracer.record("Instant")
@@ -116,8 +134,10 @@ def logtracer_handles_zero_elapsed_time():
 
 
 def logtracer_preserves_outer_start_through_multiple_records():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [1000000, 1000000, 2000000, 3000000, 5000000]
         LogTracer.resetOuter("RobotPeriodic")
         outer_time = LogTracer._outer_start
@@ -131,7 +151,7 @@ def logtracer_preserves_outer_start_through_multiple_records():
 
 
 def logtracer_prefix_changes_on_new_resetouter():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=1000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=1000000):
         LogTracer.resetOuter("FirstOp")
         assert LogTracer._prefix == "FirstOp"
         LogTracer.resetOuter("SecondOp")
@@ -139,7 +159,7 @@ def logtracer_prefix_changes_on_new_resetouter():
 
 
 def logtracer_reset_does_not_change_prefix():
-    with patch('pykit.logtracer.RobotController.getFPGATime', return_value=1000000):
+    with patch("pykit.logtracer.RobotController.getFPGATime", return_value=1000000):
         LogTracer.resetOuter("MyOperation")
         original_prefix = LogTracer._prefix
         LogTracer.reset()
@@ -147,7 +167,7 @@ def logtracer_reset_does_not_change_prefix():
 
 
 def logtracer_reset_does_not_change_outer_start():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time:
+    with patch("pykit.logtracer.RobotController.getFPGATime") as mock_time:
         mock_time.return_value = 1000000
         LogTracer.resetOuter("Op")
         outer_time = LogTracer._outer_start
@@ -157,8 +177,10 @@ def logtracer_reset_does_not_change_outer_start():
 
 
 def logtracer_full_workflow_correctly_sequences_operations():
-    with patch('pykit.logtracer.RobotController.getFPGATime') as mock_time, \
-         patch('pykit.logtracer.Logger.recordOutput') as mock_logger:
+    with (
+        patch("pykit.logtracer.RobotController.getFPGATime") as mock_time,
+        patch("pykit.logtracer.Logger.recordOutput") as mock_logger,
+    ):
         mock_time.side_effect = [0, 0, 1000000, 4000000, 7000000]
         LogTracer.resetOuter("RobotPeriodic")
         LogTracer.record("Subsystem1")

@@ -9,6 +9,7 @@ from pykit.wpilog.wpilogreader import WPILOGReader, safeNext
 # Tests for safeNext utility function
 # ============================================================================
 
+
 def test_safenext_returns_value_from_iterator():
     """Verify safeNext returns value from iterator."""
     values = iter([1, 2, 3])
@@ -33,6 +34,7 @@ def test_safenext_handles_none_values():
 # ============================================================================
 # Tests for WPILOGReader initialization
 # ============================================================================
+
 
 def test_wpilogreader_init_stores_filename():
     """Verify WPILOGReader stores filename."""
@@ -77,7 +79,12 @@ class FakeRecord:
     """Minimal stand-in for wpilog.DataLogRecord."""
 
     def __init__(self, entry, timestamp, value=None, start=None):
-        self._entry, self._timestamp, self._value, self._start = entry, timestamp, value, start
+        self._entry, self._timestamp, self._value, self._start = (
+            entry,
+            timestamp,
+            value,
+            start,
+        )
 
     def is_control(self):
         return self._start is not None
@@ -221,7 +228,9 @@ def test_update_table_ignores_replay_outputs():
 
 def test_update_table_nanosecond_record_timestamps_still_replay():
     """AKit #278: record timestamps (ns) never equal the microsecond /Timestamp value."""
-    reader = make_reader(cycle_records([100, 200], record_timestamp=lambda ts: ts * 1000))
+    reader = make_reader(
+        cycle_records([100, 200], record_timestamp=lambda ts: ts * 1000)
+    )
     table = LogTable(0)
     reader.update_table(table)
     assert table.timestamp == 100
@@ -236,5 +245,3 @@ def test_update_table_tracks_struct_custom_type():
     reader = make_reader(records)
     reader.update_table(LogTable(0))
     assert reader._entry_custom_types[2] == "struct:Pose2d"
-
-

@@ -135,7 +135,9 @@ class LoggedNetworkValue[T](LoggedNetworkInput):
         self._key = key
         self._default = self._coerce(default)
         self._value = self._default
-        self._tunable = self._publish(LoggedNetworkInput.remove_slash(key), self._default)
+        self._tunable = self._publish(
+            LoggedNetworkInput.remove_slash(key), self._default
+        )
 
         Logger.register_tunable_input(self)
 

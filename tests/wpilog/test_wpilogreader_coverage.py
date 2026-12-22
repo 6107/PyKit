@@ -142,7 +142,9 @@ def test_second_timestamp_ends_cycle_and_keeps_going():
 
 
 def test_entry_without_known_type_is_not_stored():
-    reader = make_reader([start_rec(1, "/Timestamp", "int64"), data_rec(1, get_integer=1), data_rec(5)])
+    reader = make_reader(
+        [start_rec(1, "/Timestamp", "int64"), data_rec(1, get_integer=1), data_rec(5)]
+    )
     reader._entry_ids[5] = "/weird"
     table = LogTable(0)
     reader.update_table(table)
