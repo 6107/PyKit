@@ -212,7 +212,8 @@ class LoggedDriverStation:
         table.put("MatchType", MatchState.get_match_type().value)
         table.put("MatchTime", MatchState.get_match_time())
 
-        # Save robot mode state flags. 2027 moved match/robot state to MatchState/RobotState and replaces the autonomous/test flags with a RobotMode and an OpMode.
+        # Save robot mode state flags. 2027 moved this state to RobotState and replaces
+        # the autonomous/test flags with a RobotMode and an OpMode.
         robot_mode = RobotState.get_robot_mode()
         table.put("Enabled", RobotState.is_enabled())
         table.put("RobotMode", int(robot_mode.value))

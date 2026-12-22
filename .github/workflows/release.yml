@@ -47,14 +47,17 @@ jobs:
 
   test:
     name: Unit tests (gate)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # The RobotPy 2027 beta wheels need glibc >= 2.41 (ubuntu-24.04 has 2.39), so run in Debian trixie.
+    container: debian:trixie
     steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
           python-version: "3.14"
-      - run: uv sync --locked --group dev
+      - run: uv sync --locked --group dev --extra commands
       - name: Run unit tests
         run: uv run python -m pytest
 
@@ -71,11 +74,7 @@ jobs:
         run: uv build --no-sources
       - name: Check package metadata
         run: uvx twine check dist/*
-      - name: Smoke-test the wheel in a clean environment
-        run: |
-          uv venv /tmp/smoke --python 3.14
-          uv pip install --python /tmp/smoke/bin/python --prerelease allow dist/*.whl
-          /tmp/smoke/bin/python -c "import pykit; print(pykit.__version__)"
+
       - name: Package template projects
         working-directory: template_projects
         run: |
@@ -92,8 +91,30 @@ jobs:
           path: template_projects/generated/*.zip
           if-no-files-found: error
 
-  testpypi:
+  smoke:
+    name: Smoke-test the wheel (Python ${{ matrix.python }})
     needs: build
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    # Python 3.15 is itself a pre-release; only 3.14 gates the release.
+    continue-on-error: ${{ matrix.python == '3.15' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Install the wheel into a clean environment and import it
+        run: |
+          uv venv /tmp/smoke --python ${{ matrix.python }}
+          uv pip install --python /tmp/smoke/bin/python --prerelease allow dist/*.whl
+          /tmp/smoke/bin/python -c "import pykit; print(pykit.__version__)"
+
+  testpypi:
+    needs: [build, smoke]
     if: github.event_name == 'push' || inputs.target == 'testpypi'
     runs-on: ubuntu-latest
     environment: testpypi
@@ -139,6 +160,6 @@ jobs:
           mv templates/diff_drive.zip templates/pykit_DifferentialDriveTemplate.zip
           mv templates/skeleton.zip templates/pykit_SkeletonTemplate.zip
           PRE=""
-          if [[ "${GITHUB_REF_NAME}" =~ (a|b|rc)[0-9]+$ ]]; then PRE="--prerelease"; fi
+          if [[ "${GITHUB_REF_NAME}" =~ (a|b|rc)[0-9]+(\.post[0-9]+)?$ ]]; then PRE="--prerelease"; fi
           gh release create "${GITHUB_REF_NAME}" dist/* templates/*.zip \
             --title "${GITHUB_REF_NAME}" --generate-notes $PRE

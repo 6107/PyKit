@@ -13,14 +13,23 @@ concurrency:
 
 jobs:
   test:
-    name: Test (${{ matrix.os }})
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
+    # The RobotPy 2027 beta wheels need glibc >= 2.41 (ubuntu-24.04 has 2.39), so Linux runs in Debian trixie.
+    container: ${{ startsWith(matrix.os, 'ubuntu') && 'debian:trixie' || null }}
+    # Python 3.15 is itself a pre-release; it must not block merges.
+    continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
+        python: ["3.14", "3.15"]
 
     steps:
+      - name: Install git and certificates (Linux container)
+        if: startsWith(matrix.os, 'ubuntu')
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -28,10 +37,10 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          python-version: "3.14"
+          python-version: ${{ matrix.python }}
 
       - name: Install dependencies
-        run: uv sync --group dev
+        run: uv sync --locked --group dev --extra commands
 
       - name: Run unit tests with coverage
         # `python -m pytest` avoids the uv trampoline issue on Windows runners.
@@ -42,7 +51,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-html-${{ matrix.os }}
+          name: coverage-html-${{ matrix.os }}-py${{ matrix.python }}
           path: htmlcov
 
   build:
