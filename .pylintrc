@@ -46,4 +46,4 @@ min-public-methods=1
 
 [SIMILARITIES]
 # Ignore template projects for similarity checks
-ignore-paths=template_projects/ 
+ignore-paths=template_projects/

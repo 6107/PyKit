@@ -27,7 +27,9 @@ def test_init_stores_config_and_creates_distribution(fake_pd):
     assert pd.module_id == 5
     assert pd.module_type == PowerDistribution.ModuleType.CTRE
     assert pd.can_port == CANPort.CAN_S0
-    fake_pd.assert_called_once_with(CANPort.CAN_S0, 5, PowerDistribution.ModuleType.CTRE)
+    fake_pd.assert_called_once_with(
+        CANPort.CAN_S0, 5, PowerDistribution.ModuleType.CTRE
+    )
     assert pd.distribution is fake_pd.return_value
 
 

@@ -37,7 +37,9 @@ def test_env_var_has_priority(temp_dir, monkeypatch):
 
 
 def test_advantage_scope_file(temp_dir):
-    (temp_dir / logfileutil.ADVANTAGE_SCOPE_FILE_NAME).write_text("scope.wpilog\nignored\n")
+    (temp_dir / logfileutil.ADVANTAGE_SCOPE_FILE_NAME).write_text(
+        "scope.wpilog\nignored\n"
+    )
     assert find_replay_log() == "scope.wpilog"
 
 

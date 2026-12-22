@@ -10,7 +10,7 @@ from pykit.mechanism.LoggedMechanismRoot2d import LoggedMechanismRoot2d
 class FakeMechanismObject2d(LoggedMechanismObject2d):
     """Minimal LoggedMechanismObject2d double used to observe root behavior in isolation."""
 
-    def __init__(self, name, angle = 0.0, obj_range = 1.0):
+    def __init__(self, name, angle=0.0, obj_range=1.0):
         super().__init__(name)
         self._angle = angle
         self._range = obj_range

@@ -21,7 +21,9 @@ class FaultAlert:
             if not active:
                 return
             try:
-                self._alert = Alert(ALERT_GROUP, self.alert_id, self.text, Alert.Level.MEDIUM)
+                self._alert = Alert(
+                    ALERT_GROUP, self.alert_id, self.text, Alert.Level.MEDIUM
+                )
             except Exception:  # pylint: disable=broad-exception-caught
                 return
         with contextlib.suppress(Exception):

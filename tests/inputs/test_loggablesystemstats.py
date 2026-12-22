@@ -42,7 +42,12 @@ def nt():
 
 
 def conn(remote_id):
-    return SimpleNamespace(remote_id=remote_id, remote_ip="10.0.0.2", remote_port=5810, protocol_version=0x0401)
+    return SimpleNamespace(
+        remote_id=remote_id,
+        remote_ip="10.0.0.2",
+        remote_port=5810,
+        protocol_version=0x0401,
+    )
 
 
 def test_first_pass_logs_static_info_health_and_nt(controller, nt):

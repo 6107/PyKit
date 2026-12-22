@@ -234,7 +234,13 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
         length_entry, self._length_entry = self._length_entry, None
         weight_entry, self._weight_entry = self._weight_entry, None
 
-        for resource in (type_pub, angle_entry, color_entry, length_entry, weight_entry):
+        for resource in (
+            type_pub,
+            angle_entry,
+            color_entry,
+            length_entry,
+            weight_entry,
+        ):
             if resource is not None:
                 resource.close()
 
@@ -421,7 +427,9 @@ class LoggedMechanismLigament2d(LoggedMechanismObject2d):
                 self._color = self._color_entry.get()
 
             hex_color = self._color.lstrip("#")
-        return Color8Bit(int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16))
+        return Color8Bit(
+            int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+        )
 
     def set_line_weight(self, weight: float) -> None:
         """

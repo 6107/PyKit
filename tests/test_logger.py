@@ -144,7 +144,11 @@ class TestConsoleRecorder:
 
         with patch.object(Logger, "queue_console_line") as queue_line:
             recorder.write("line1\nline2\nline3\n")
-            assert [c.args[0] for c in queue_line.call_args_list] == ["line1", "line2", "line3"]
+            assert [c.args[0] for c in queue_line.call_args_list] == [
+                "line1",
+                "line2",
+                "line3",
+            ]
 
     def test_console_recorder_flush_method_queues_buffered_content(self):
         mock_stream = MagicMock()
@@ -523,7 +527,9 @@ class TestLoggerStart:
     def test_logger_start_sets_time_source(self, mock_controller, mock_entry):
         Logger.start()
 
-        mock_controller.set_time_source.assert_called_once_with(mock_controller.get_monotonic_time)
+        mock_controller.set_time_source.assert_called_once_with(
+            mock_controller.get_monotonic_time
+        )
 
     def test_logger_start_in_normal_mode(self, mock_controller, mock_entry):
         Logger.start()
@@ -562,7 +568,9 @@ class TestLoggerStart:
         assert Logger._orig_stdout is original_stdout
         assert Logger._orig_stderr is original_stderr
 
-    def test_logger_start_does_not_wrap_console_when_disabled(self, mock_controller, mock_entry):
+    def test_logger_start_does_not_wrap_console_when_disabled(
+        self, mock_controller, mock_entry
+    ):
         Logger.check_console = False
         original_stdout = sys.stdout
 
@@ -571,7 +579,9 @@ class TestLoggerStart:
         assert Logger._console_wrapped is False
         assert sys.stdout is original_stdout
 
-    def test_logger_start_idempotent_when_already_running(self, mock_controller, mock_entry):
+    def test_logger_start_idempotent_when_already_running(
+        self, mock_controller, mock_entry
+    ):
         Logger.running = True
         Logger.cycle_count = 5
 
@@ -581,7 +591,9 @@ class TestLoggerStart:
         assert Logger.cycle_count == 5
         mock_controller.set_time_source.assert_not_called()
 
-    def test_logger_start_registers_buffered_backend_in_normal_mode(self, mock_controller, mock_entry):
+    def test_logger_start_registers_buffered_backend_in_normal_mode(
+        self, mock_controller, mock_entry
+    ):
         Logger.bridge_telemetry = True
         backend = MagicMock()
 
@@ -596,7 +608,9 @@ class TestLoggerStart:
         assert Logger._telemetry_registered is True
 
     @patch("pykit.logger.LoggedDriverStation")
-    def test_logger_start_registers_discard_backend_in_replay_mode(self, mock_ds, mock_controller, mock_entry):
+    def test_logger_start_registers_discard_backend_in_replay_mode(
+        self, mock_ds, mock_controller, mock_entry
+    ):
         Logger.bridge_telemetry = True
         Logger.replay_source = MagicMock()
         discard = MagicMock()
@@ -611,7 +625,9 @@ class TestLoggerStart:
         assert Logger.telemetry_backend is None
         assert Logger._telemetry_registered is True
 
-    def test_logger_start_skips_telemetry_when_bridge_disabled(self, mock_controller, mock_entry):
+    def test_logger_start_skips_telemetry_when_bridge_disabled(
+        self, mock_controller, mock_entry
+    ):
         Logger.bridge_telemetry = False
 
         with patch("pykit.logger.TelemetryRegistry") as registry:
@@ -637,7 +653,9 @@ class TestLoggerEnd:
 
         Logger.end()
 
-        mock_controller.set_time_source.assert_called_once_with(mock_controller.get_monotonic_time)
+        mock_controller.set_time_source.assert_called_once_with(
+            mock_controller.get_monotonic_time
+        )
 
     def test_logger_end_calls_receiver_end(self, mock_controller):
         mock_receiver1 = MagicMock()
@@ -748,7 +766,9 @@ class TestLoggerPeriodicBeforeUser:
         mock_controller.get_monotonic_time.assert_not_called()
 
     @patch("pykit.logger.LoggedDriverStation")
-    def test_updates_table_from_replay_source_in_replay_mode(self, mock_ds, mock_controller):
+    def test_updates_table_from_replay_source_in_replay_mode(
+        self, mock_ds, mock_controller
+    ):
         replay = MagicMock()
         replay.update_table.return_value = True
         Logger.running = True
@@ -801,7 +821,9 @@ class TestLoggerPeriodicBeforeUser:
         replay.end.assert_called_once()
 
     @patch("pykit.logger.LoggedDriverStation")
-    def test_exits_without_ending_when_first_replay_cycle_fails(self, mock_ds, mock_controller):
+    def test_exits_without_ending_when_first_replay_cycle_fails(
+        self, mock_ds, mock_controller
+    ):
         replay = MagicMock()
         replay.update_table.return_value = False
         Logger.running = True
@@ -825,7 +847,16 @@ class TestLoggerPeriodicBeforeUser:
 class TestLoggerPeriodicAfterUser:
     """Tests for Logger.periodic_after_user method."""
 
-    def test_records_timing_metrics(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_records_timing_metrics(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         Logger.output_table = MagicMock()
         mock_controller.get_monotonic_time.return_value = 1_000_000
@@ -846,7 +877,16 @@ class TestLoggerPeriodicAfterUser:
         ):
             assert expected in keys
 
-    def test_publishes_to_receivers(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_publishes_to_receivers(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         mock_receiver1 = MagicMock()
         mock_receiver2 = MagicMock()
         Logger.running = True
@@ -860,7 +900,16 @@ class TestLoggerPeriodicAfterUser:
         mock_receiver2.put_table.assert_called_once()
         assert isinstance(mock_receiver1.put_table.call_args.args[0], LogTable)
 
-    def test_runs_auto_log_and_alerts_with_output_table(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_runs_auto_log_and_alerts_with_output_table(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         mock_inputs.get_inputs.return_value = []
         mock_pd.get_instance.return_value = None
@@ -870,7 +919,16 @@ class TestLoggerPeriodicAfterUser:
         mock_auto.publish_all.assert_called_once_with(Logger.output_table)
         mock_alert.periodic.assert_called_once_with(Logger.output_table)
 
-    def test_drains_console_queue(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_drains_console_queue(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         mock_inputs.get_inputs.return_value = []
         mock_pd.get_instance.return_value = None
@@ -881,7 +939,16 @@ class TestLoggerPeriodicAfterUser:
         assert Logger.output_table.get("Console", None) == "hello"
         assert Logger._console_queue.empty()
 
-    def test_drains_telemetry_backend(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_drains_telemetry_backend(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         Logger.telemetry_backend = MagicMock()
         mock_inputs.get_inputs.return_value = []
@@ -890,9 +957,20 @@ class TestLoggerPeriodicAfterUser:
         Logger.periodic_after_user(1000, 500)
 
         Logger.telemetry_backend.drain_into.assert_called_once()
-        assert Logger.telemetry_backend.drain_into.call_args.args[0] is Logger.output_table
+        assert (
+            Logger.telemetry_backend.drain_into.call_args.args[0] is Logger.output_table
+        )
 
-    def test_saves_driver_station_and_stats_in_normal_mode(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_saves_driver_station_and_stats_in_normal_mode(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         mock_inputs.get_inputs.return_value = []
         mock_pd.get_instance.return_value = None
@@ -902,7 +980,16 @@ class TestLoggerPeriodicAfterUser:
         mock_ds.save_to_log.assert_called_once()
         mock_stats.save_to_table.assert_called_once()
 
-    def test_skips_input_saving_in_replay_mode(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_skips_input_saving_in_replay_mode(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         Logger.replay_source = MagicMock()
         Logger.output_table = MagicMock()
@@ -915,7 +1002,16 @@ class TestLoggerPeriodicAfterUser:
         keys = [c.args[0] for c in Logger.output_table.put.call_args_list]
         assert "Logger/DriverStationMS" not in keys
 
-    def test_logs_auto_log_inputs_in_normal_mode(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_logs_auto_log_inputs_in_normal_mode(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         Logger.running = True
         logged_input = MagicMock()
         mock_inputs.get_inputs.return_value = [logged_input]
@@ -925,7 +1021,16 @@ class TestLoggerPeriodicAfterUser:
 
         logged_input.to_log.assert_called_once()
 
-    def test_does_nothing_when_not_running(self, mock_controller, mock_alert, mock_auto, mock_inputs, mock_ds, mock_stats, mock_pd):
+    def test_does_nothing_when_not_running(
+        self,
+        mock_controller,
+        mock_alert,
+        mock_auto,
+        mock_inputs,
+        mock_ds,
+        mock_stats,
+        mock_pd,
+    ):
         mock_receiver = MagicMock()
         Logger.running = False
         Logger.data_receivers = [mock_receiver]

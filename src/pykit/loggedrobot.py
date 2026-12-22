@@ -85,7 +85,9 @@ class LoggedRobot(TimedCommandRobot):
         self.set_scheduler(self._run_command_scheduler)
 
         # During startup, use a large watchdog timeout
-        self._watchdog_timeout = max(watchdog_timeout or period * DEFAULT_OVERRUN_MULTIPLIER, period)
+        self._watchdog_timeout = max(
+            watchdog_timeout or period * DEFAULT_OVERRUN_MULTIPLIER, period
+        )
         self.set_watchdog_timeout(5.0)
 
         # For overrun monitoring
@@ -94,7 +96,9 @@ class LoggedRobot(TimedCommandRobot):
 
         self._period = period
         self._is_simulation = RobotBase.is_simulation()
-        self._init_end: int = 0  # monotonic timestamp (nanoseconds) when robot_init() completes
+        self._init_end: int = (
+            0  # monotonic timestamp (nanoseconds) when robot_init() completes
+        )
 
         # TODO: Dig into 'report_usage'
         report_usage("Framework", "pykit_LoggedRobot")
@@ -169,8 +173,12 @@ class LoggedRobot(TimedCommandRobot):
         """
         Called from the base TimedCommandRobot just after calling the user_loop.
         """
-        with contextlib.suppress(Exception):  # HACK: exception work around when in match (FMS Active)
-            Logger.periodic_after_user(int(timing.user_time * 1e6), int(timing.pre_user_time * 1e6))
+        with contextlib.suppress(
+            Exception
+        ):  # HACK: exception work around when in match (FMS Active)
+            Logger.periodic_after_user(
+                int(timing.user_time * 1e6), int(timing.pre_user_time * 1e6)
+            )
 
     def _on_overrun(self, _overrun_info: OverrunInfo, *_args, **_kwargs) -> None:
         self._overrun_count += 1

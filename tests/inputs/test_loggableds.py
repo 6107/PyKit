@@ -53,7 +53,12 @@ def make_backend(alliance=Alliance.RED, location=2, robot_mode=RobotMode.TELEOPE
 
 @pytest.mark.parametrize(
     "alliance,location,expected",
-    [(Alliance.RED, 2, 2), (Alliance.BLUE, 2, 5), (None, 2, 0), (Alliance.RED, None, 0)],
+    [
+        (Alliance.RED, 2, 2),
+        (Alliance.BLUE, 2, 5),
+        (None, 2, 0),
+        (Alliance.RED, None, 0),
+    ],
 )
 def test_save_alliance_station_encoding(alliance, location, expected):
     table = LogTable(0)
@@ -93,7 +98,9 @@ def test_save_game_data_none_becomes_empty_string():
 
 def test_replay_round_trip_restores_sim_state():
     table = LogTable(0)
-    backend = make_backend(alliance=Alliance.BLUE, location=1, robot_mode=RobotMode.AUTONOMOUS)
+    backend = make_backend(
+        alliance=Alliance.BLUE, location=1, robot_mode=RobotMode.AUTONOMOUS
+    )
     with patch_ds(backend):
         LoggedDriverStation.save_to_log(table)
 

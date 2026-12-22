@@ -83,7 +83,10 @@ class WPILOGReader(LogReplaySource):
             self._reader = DataLogReader(self._data, self._filename)
         else:
             self._reader = DataLogReader(self._filename)
-        self._is_valid = self._reader.is_valid() and self._reader.get_extra_header() == wpilogconstants.extraHeader
+        self._is_valid = (
+            self._reader.is_valid()
+            and self._reader.get_extra_header() == wpilogconstants.extraHeader
+        )
         self._records = iter(())
 
         if self._is_valid:
@@ -95,7 +98,10 @@ class WPILOGReader(LogReplaySource):
             self._entry_custom_types: dict[int, str] = {}
 
         else:
-            print("[WPILogReader] invalid data log!\n" + "WPILogReader MUST use a WPILog generated with a WPILOGWriter")
+            print(
+                "[WPILogReader] invalid data log!\n"
+                + "WPILogReader MUST use a WPILog generated with a WPILOGWriter"
+            )
 
     def update_table(self, table: LogTable) -> bool:
         """
@@ -121,7 +127,9 @@ class WPILOGReader(LogReplaySource):
                     start_data = record.get_start_data()
                     self._entry_ids[start_data.entry] = start_data.name
                     type_str = start_data.type
-                    self._entry_types[start_data.entry] = LogValue.LoggableType.from_wpilog_type(type_str)
+                    self._entry_types[start_data.entry] = (
+                        LogValue.LoggableType.from_wpilog_type(type_str)
+                    )
                     if type_str.startswith("struct:") or type_str == "structschema":
                         self._entry_custom_types[start_data.entry] = type_str
             else:
@@ -153,57 +161,89 @@ class WPILOGReader(LogReplaySource):
                             case LogValue.LoggableType.Raw:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_raw(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_raw(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.Boolean:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_boolean(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_boolean(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.Integer:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_integer(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_integer(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.Float:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_float(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_float(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.Double:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_double(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_double(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.String:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_string(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type, record.get_string(), custom_type
+                                    ),
                                 )
                             case LogValue.LoggableType.BooleanArray:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_boolean_array(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type,
+                                        record.get_boolean_array(),
+                                        custom_type,
+                                    ),
                                 )
                             case LogValue.LoggableType.IntegerArray:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_integer_array(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type,
+                                        record.get_integer_array(),
+                                        custom_type,
+                                    ),
                                 )
                             case LogValue.LoggableType.FloatArray:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_float_array(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type,
+                                        record.get_float_array(),
+                                        custom_type,
+                                    ),
                                 )
                             case LogValue.LoggableType.DoubleArray:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_double_array(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type,
+                                        record.get_double_array(),
+                                        custom_type,
+                                    ),
                                 )
                             case LogValue.LoggableType.StringArray:
                                 table.put_value(
                                     entry,
-                                    LogValue.with_type(entry_type, record.get_string_array(), custom_type),
+                                    LogValue.with_type(
+                                        entry_type,
+                                        record.get_string_array(),
+                                        custom_type,
+                                    ),
                                 )
 
         return keep_logging

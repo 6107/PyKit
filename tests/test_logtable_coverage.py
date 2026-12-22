@@ -181,7 +181,10 @@ def test_sub_table_prefix_depth_and_shared_data():
     assert motor.prefix == "/Drive/Motor/"
     assert (root.depth, drive.depth, motor.depth) == (0, 1, 2)
     assert motor.timestamp == 1
-    assert root.get_double("/Drive/Motor/speed", 0.0) == 5.0 or root.data["/Drive/Motor/speed"].value == 5.0
+    assert (
+        root.get_double("/Drive/Motor/speed", 0.0) == 5.0
+        or root.data["/Drive/Motor/speed"].value == 5.0
+    )
     assert motor.data is root.data
 
 

@@ -19,7 +19,9 @@ class TestFaultAlert:
             alert_cls.assert_not_called()
 
             fault.set(True)
-            alert_cls.assert_called_once_with("pykit", "id", "text", alert_cls.Level.MEDIUM)
+            alert_cls.assert_called_once_with(
+                "pykit", "id", "text", alert_cls.Level.MEDIUM
+            )
             alert_cls.return_value.set.assert_called_once_with(True)
 
             fault.set(False)
@@ -39,12 +41,17 @@ class TestFaultAlert:
 class TestWriterFault:
     def test_fault_set_when_folder_cannot_be_created(self, sim, tmp_path):
         w = WPILOGWriter("a.wpilog", str(tmp_path / "nope"))
-        with patch.object(mod.os, "makedirs", side_effect=OSError("no")), patch.object(mod, "_FAILED_ALERT") as alert:
+        with (
+            patch.object(mod.os, "makedirs", side_effect=OSError("no")),
+            patch.object(mod, "_FAILED_ALERT") as alert,
+        ):
             w.start()
         assert w.get_failed_fault() is True
         alert.set.assert_called_with(True)
 
-    def test_fault_set_when_log_cannot_open_then_cleared(self, sim, tmp_path, monkeypatch):
+    def test_fault_set_when_log_cannot_open_then_cleared(
+        self, sim, tmp_path, monkeypatch
+    ):
         def boom(*_args):
             raise OSError("no")
 

@@ -44,7 +44,7 @@ n/a
 ### Added
 
 Everything needed to get where I am at.  See the README.md for more information.
-The Changelog going forward will be kept better since we are approaching kickoff in a few weeks. 
+The Changelog going forward will be kept better since we are approaching kickoff in a few weeks.
 
 ## v2027.0.0a8
 

@@ -133,7 +133,9 @@ class LoggedMechanism2d(TelemetryLoggable):
         ```
     """
 
-    def __init__(self, width: meters, height: meters, background_color: Color8Bit | None = None):
+    def __init__(
+        self, width: meters, height: meters, background_color: Color8Bit | None = None
+    ):
         """
         Create a new LoggedMechanism2d with the given dimensions and background color.
 
@@ -205,7 +207,10 @@ class LoggedMechanism2d(TelemetryLoggable):
         dim_pub, self._dimension_publisher = self._dimension_publisher, None
         color_pub, self._color_publisher = self._color_publisher, None
         type_pub, self._type_publisher = self._type_publisher, None
-        controllable_pub, self._controllable_publisher = self._controllable_publisher, None
+        controllable_pub, self._controllable_publisher = (
+            self._controllable_publisher,
+            None,
+        )
         roots, self._roots = self._roots, {}
 
         if dim_pub is not None:
@@ -352,7 +357,9 @@ class LoggedMechanism2d(TelemetryLoggable):
 
         self._type_publisher = table.get_string_topic(".type").publish()
         self._type_publisher.set("Mechanism2d")
-        self._controllable_publisher = table.get_boolean_topic(".controllable").publish()
+        self._controllable_publisher = table.get_boolean_topic(
+            ".controllable"
+        ).publish()
         self._controllable_publisher.set(False)
 
         self._dimension_publisher = table.get_double_array_topic("dims").publish()

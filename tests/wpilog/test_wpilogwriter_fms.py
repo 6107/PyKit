@@ -67,7 +67,9 @@ def test_rename_follows_match_changes_after_date_set(sim, tmp_path):
 def _as_robot(monkeypatch):
     from pykit.wpilog import wpilogwriter
 
-    monkeypatch.setattr(wpilogwriter.RobotBase, "is_simulation", staticmethod(lambda: False))
+    monkeypatch.setattr(
+        wpilogwriter.RobotBase, "is_simulation", staticmethod(lambda: False)
+    )
 
 
 def test_default_path_robot_used_on_robot(monkeypatch, tmp_path):

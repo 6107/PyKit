@@ -16,7 +16,6 @@ from pykit.wpilog.wpilogwriter import WPILOGWriter
 
 
 class DiffDrive(LoggedRobot):
-
     autonomousCommand: Command | None = None
 
     def __init__(self) -> None:

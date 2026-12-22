@@ -77,7 +77,9 @@ def test_mechanism_log_output_records_default_dark_blue_background_when_not_spec
     mechanism = LoggedMechanism2d(10.0, 10.0)
     table = LogTable(1000)
     mechanism.log_output(table)
-    assert table.data["/backgroundColor"].value == Color8Bit(Color.DARK_BLUE).hex_string()
+    assert (
+        table.data["/backgroundColor"].value == Color8Bit(Color.DARK_BLUE).hex_string()
+    )
 
 
 def test_mechanism_log_output_records_custom_background_color():
@@ -115,6 +117,7 @@ def test_mechanism_generate3d_mechanism_includes_poses_from_each_root():
     endpoint = mechanism.get_root("Endpoint", 5.0, 5.0)
 
     from pykit.mechanism.LoggedMechanismLigament2d import LoggedMechanismLigament2d
+
     base.append(LoggedMechanismLigament2d("Arm", 1.0, 0.0))
     endpoint.append(LoggedMechanismLigament2d("Arm", 1.0, 0.0))
 
@@ -166,6 +169,7 @@ def test_mechanism_set_background_color_updates_published_value(nt_instance):
 
 def test_mechanism_get_telemetry_type_is_mechanism2d():
     assert LoggedMechanism2d(1.0, 1.0).get_telemetry_type() == "Mechanism2d"
+
 
 def test_mechanism_publish_binds_existing_root_to_networktable(nt_instance):
     mechanism = LoggedMechanism2d(10.0, 10.0)

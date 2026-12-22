@@ -20,16 +20,16 @@ tested it out under simulation on a robot...
 ---
 
 This is a fork of the Westwood Robotics pykit project, which is a Pure-Python logging, telemetry,
-and replay framework developed by [Team 1757](https://whsrobotics.org) for use on Python robots. 
+and replay framework developed by [Team 1757](https://whsrobotics.org) for use on Python robots.
 pykit enables replaying log files to re-simulate robot code based on real data.
 
-During the 2026 season, I ran across a few issues with the original pykit project, and I decided 
-to fork it and make some improvements and fixes and unit test coverage. Also a bit of refactoring 
+During the 2026 season, I ran across a few issues with the original pykit project, and I decided
+to fork it and make some improvements and fixes and unit test coverage. Also a bit of refactoring
 to make it in line with most python coding styles.
 
 Since the 2026 season, AdvantageKit has been updated with improvement and to prepare it for the
-2027 season and the changes to the wpilib and/or controller (SystemCore).  The Westwood 
-pykit project has not been updated since 2026, and I have decided to continue to maintain this 
+2027 season and the changes to the wpilib and/or controller (SystemCore).  The Westwood
+pykit project has not been updated since 2026, and I have decided to continue to maintain this
 fork of the project.
 
 Yesterday (12/19/2026) the first 2027 PR in the Westwood pykit was pushed before I got around
@@ -53,7 +53,7 @@ season will be pretty busy with SystemCore challenges, so analysis of advantageK
 in frequence for a while, but updates to this project will be less frequent
 
 ## Class, Function, and Variable Naming
-I am working to get my fork of pykit as close to Python coding standards as possible.  
+I am working to get my fork of pykit as close to Python coding standards as possible.
 I have been using the [PEP8](https://peps.python.org/pep-0008/) and ruff to check for these changes.
 For Classes & Functions I follow PEP 8 snake_case names. The pre-2027 camelCase names and the misspelled
 `pykit.logdatareciever` module are no longer provided; there is no compatibility shim. Use the snake_case API

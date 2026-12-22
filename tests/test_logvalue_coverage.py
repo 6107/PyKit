@@ -49,7 +49,12 @@ def test_with_type_copies_lists_and_sets_metadata():
     src = [1.0]
     lv = LogValue.with_type(T.FloatArray, src, "ct", "m")
     src.append(2.0)
-    assert (lv.log_type, lv.value, lv.custom_type, lv.unit) == (T.FloatArray, [1.0], "ct", "m")
+    assert (lv.log_type, lv.value, lv.custom_type, lv.unit) == (
+        T.FloatArray,
+        [1.0],
+        "ct",
+        "m",
+    )
 
 
 def test_with_type_scalar_passthrough():

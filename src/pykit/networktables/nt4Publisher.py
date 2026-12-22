@@ -224,7 +224,9 @@ class NT4Publisher(LogDataReceiver):
         self.last_table = LogTable(0)
 
         # Set up the root NetworkTable based on namespace preference
-        self.pykit_table = NetworkTableInstance.get_default().get_table("/AdvantageKit" if act_like_akit else "/pykit")
+        self.pykit_table = NetworkTableInstance.get_default().get_table(
+            "/AdvantageKit" if act_like_akit else "/pykit"
+        )
 
         # Configure publisher options for immediate delivery
         options = PubSubOptions()
@@ -233,8 +235,12 @@ class NT4Publisher(LogDataReceiver):
         # Create dedicated publisher for timestamp topic
         # The timestampKey comes from LogDataReceiver base class (value: "/Timestamp")
         # We strip the leading "/" for the NT topic name
-        self.timestamp_publisher = self.pykit_table.get_integer_topic(self.timestamp_key[1:]).publish(options)
-        self.pykit_table.get_topic(self.timestamp_key[1:]).set_property("mutable", "false")
+        self.timestamp_publisher = self.pykit_table.get_integer_topic(
+            self.timestamp_key[1:]
+        ).publish(options)
+        self.pykit_table.get_topic(self.timestamp_key[1:]).set_property(
+            "mutable", "false"
+        )
 
     def put_table(self, table: LogTable):
         """

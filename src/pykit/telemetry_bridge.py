@@ -68,7 +68,9 @@ class BufferedPykitEntry(TelemetryEntry):
     def _put(self, kind: T, value: Any, type_str: str = "") -> None:
         self._backend.pending.put((self._key, kind, value, type_str, self._unit))
 
-    def log_string(self, value: str, type_string: str = "string", timestamp: int = 0) -> None:
+    def log_string(
+        self, value: str, type_string: str = "string", timestamp: int = 0
+    ) -> None:
         self._put(T.String, str(value))
 
     def log_raw(self, value: Any, type_string: str = "raw", timestamp: int = 0) -> None:
@@ -120,7 +122,9 @@ def log_table_to_telemetry(source: LogTable, table: Any) -> None:
         if key == ".type" or key.endswith("/.type"):
             continue
         if log_value.log_type in array_types:
-            table.log(key, list(log_value.value), element_type=array_types[log_value.log_type])
+            table.log(
+                key, list(log_value.value), element_type=array_types[log_value.log_type]
+            )
         elif log_value.log_type == T.Raw:
             table.log(key, bytes(log_value.value), type_string=log_value.custom_type)
         else:
@@ -177,6 +181,8 @@ class BufferedPykitBackend(TelemetryBackend):
                 key, kind, value, type_str, unit = self.pending.get_nowait()
             except queue.Empty:
                 return count
-            target = root if (root is not None and key.startswith(".schema/")) else outputs
+            target = (
+                root if (root is not None and key.startswith(".schema/")) else outputs
+            )
             target.put_value(key, LogValue.with_type(kind, value, type_str, unit))
             count += 1

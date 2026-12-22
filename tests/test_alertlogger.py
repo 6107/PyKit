@@ -11,10 +11,11 @@ from pykit.logtable import LogTable
 # Fixtures
 # ============================================================================
 
+
 @pytest.fixture
 def mock_network_table_instance():
     """Create a mock NetworkTableInstance."""
-    with patch('pykit.alertlogger.NetworkTableInstance') as mock_nt:
+    with patch("pykit.alertlogger.NetworkTableInstance") as mock_nt:
         yield mock_nt
 
 
@@ -52,6 +53,7 @@ def reset_alert_logger():
 # Group Registration Tests
 # ============================================================================
 
+
 class TestAlertLoggerGroupRegistration:
     """Test AlertLogger group registration functionality."""
 
@@ -87,13 +89,16 @@ class TestAlertLoggerGroupRegistration:
 
         assert AlertLogger.groups == ["First", "Second", "Third"]
 
-    @pytest.mark.parametrize("group_name", [
-        "Drivetrain",
-        "Shooter",
-        "Intake",
-        "Elevator",
-        "Climber",
-    ])
+    @pytest.mark.parametrize(
+        "group_name",
+        [
+            "Drivetrain",
+            "Shooter",
+            "Intake",
+            "Elevator",
+            "Climber",
+        ],
+    )
     def test_registers_various_group_names(self, reset_alert_logger, group_name):
         """Verify various group names can be registered."""
         AlertLogger.register_group(group_name)
@@ -105,11 +110,17 @@ class TestAlertLoggerGroupRegistration:
 # Subscriber Creation Tests
 # ============================================================================
 
+
 class TestAlertLoggerSubscriberCreation:
     """Test AlertLogger subscriber creation."""
 
-    def test_creates_error_subscriber_on_first_periodic(self, reset_alert_logger, mock_network_table_instance,
-                                                        mock_log_table, mock_string_array_subscriber):
+    def test_creates_error_subscriber_on_first_periodic(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify error subscriber is created on first periodic call."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -122,8 +133,13 @@ class TestAlertLoggerSubscriberCreation:
 
         assert "Drivetrain" in AlertLogger.error_subscribers
 
-    def test_creates_warning_subscriber_on_first_periodic(self, reset_alert_logger, mock_network_table_instance,
-                                                          mock_log_table, mock_string_array_subscriber):
+    def test_creates_warning_subscriber_on_first_periodic(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify warning subscriber is created on first periodic call."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -136,8 +152,13 @@ class TestAlertLoggerSubscriberCreation:
 
         assert "Drivetrain" in AlertLogger.warning_subscribers
 
-    def test_creates_info_subscriber_on_first_periodic(self, reset_alert_logger, mock_network_table_instance,
-                                                       mock_log_table, mock_string_array_subscriber):
+    def test_creates_info_subscriber_on_first_periodic(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify info subscriber is created on first periodic call."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -150,8 +171,13 @@ class TestAlertLoggerSubscriberCreation:
 
         assert "Drivetrain" in AlertLogger.info_subscribers
 
-    def test_creates_subscribers_for_multiple_groups(self, reset_alert_logger, mock_network_table_instance,
-                                                     mock_log_table, mock_string_array_subscriber):
+    def test_creates_subscribers_for_multiple_groups(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify subscribers are created for multiple groups."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -167,8 +193,13 @@ class TestAlertLoggerSubscriberCreation:
         assert len(AlertLogger.warning_subscribers) == 2
         assert len(AlertLogger.info_subscribers) == 2
 
-    def test_uses_correct_topic_paths_for_subscribers(self, reset_alert_logger, mock_network_table_instance,
-                                                      mock_log_table, mock_string_array_subscriber):
+    def test_uses_correct_topic_paths_for_subscribers(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify correct NetworkTables topic paths are used for subscribers."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -179,7 +210,9 @@ class TestAlertLoggerSubscriberCreation:
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
 
-        calls = [call[0][0] for call in mock_instance.get_string_array_topic.call_args_list]
+        calls = [
+            call[0][0] for call in mock_instance.get_string_array_topic.call_args_list
+        ]
         assert "/Alerts/Drivetrain/errors" in calls
         assert "/Alerts/Drivetrain/warnings" in calls
         assert "/Alerts/Drivetrain/info" in calls
@@ -189,11 +222,17 @@ class TestAlertLoggerSubscriberCreation:
 # Subscriber Reuse Tests
 # ============================================================================
 
+
 class TestAlertLoggerSubscriberReuse:
     """Test AlertLogger subscriber reuse across periodic calls."""
 
-    def test_reuses_error_subscriber_on_subsequent_periodic(self, reset_alert_logger, mock_network_table_instance,
-                                                            mock_log_table, mock_string_array_subscriber):
+    def test_reuses_error_subscriber_on_subsequent_periodic(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify error subscriber is reused on subsequent periodic calls."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -210,8 +249,13 @@ class TestAlertLoggerSubscriberReuse:
 
         assert first_subscriber is second_subscriber
 
-    def test_reuses_all_subscribers_on_subsequent_calls(self, reset_alert_logger, mock_network_table_instance,
-                                                        mock_log_table, mock_string_array_subscriber):
+    def test_reuses_all_subscribers_on_subsequent_calls(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify all subscriber types are reused on subsequent periodic calls."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -237,11 +281,17 @@ class TestAlertLoggerSubscriberReuse:
 # Alert Logging Tests
 # ============================================================================
 
+
 class TestAlertLoggerAlertLogging:
     """Test AlertLogger alert logging functionality."""
 
-    def test_logs_type_metadata(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
-                                mock_string_array_subscriber):
+    def test_logs_type_metadata(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify type metadata is logged for each group."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -254,8 +304,13 @@ class TestAlertLoggerAlertLogging:
 
         mock_log_table.put.assert_any_call("Drivetrain/.type", "Alerts")
 
-    def test_logs_empty_error_alerts(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
-                                     mock_string_array_subscriber):
+    def test_logs_empty_error_alerts(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify empty error alerts are logged."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -268,8 +323,13 @@ class TestAlertLoggerAlertLogging:
 
         mock_log_table.put.assert_any_call("Drivetrain/errors", [])
 
-    def test_logs_single_error_alert(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
-                                     mock_string_array_subscriber):
+    def test_logs_single_error_alert(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify single error alert is logged."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -282,14 +342,22 @@ class TestAlertLoggerAlertLogging:
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
 
-        mock_log_table.put.assert_any_call("Drivetrain/errors", ["Motor fault detected"])
+        mock_log_table.put.assert_any_call(
+            "Drivetrain/errors", ["Motor fault detected"]
+        )
 
-    def test_logs_multiple_error_alerts(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_logs_multiple_error_alerts(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify multiple error alerts are logged."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
         mock_subscriber = MagicMock()
-        mock_subscriber.get.return_value = ["Motor fault", "Encoder error", "CAN bus failure"]
+        mock_subscriber.get.return_value = [
+            "Motor fault",
+            "Encoder error",
+            "CAN bus failure",
+        ]
         mock_topic.subscribe.return_value = mock_subscriber
         mock_instance.get_string_array_topic.return_value = mock_topic
         mock_network_table_instance.get_default.return_value = mock_instance
@@ -297,9 +365,13 @@ class TestAlertLoggerAlertLogging:
         AlertLogger.register_group("Drivetrain")
         AlertLogger.periodic(mock_log_table)
 
-        mock_log_table.put.assert_any_call("Drivetrain/errors", ["Motor fault", "Encoder error", "CAN bus failure"])
+        mock_log_table.put.assert_any_call(
+            "Drivetrain/errors", ["Motor fault", "Encoder error", "CAN bus failure"]
+        )
 
-    def test_logs_warning_alerts(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_logs_warning_alerts(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify warning alerts are logged."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -312,9 +384,13 @@ class TestAlertLoggerAlertLogging:
         AlertLogger.register_group("Shooter")
         AlertLogger.periodic(mock_log_table)
 
-        mock_log_table.put.assert_any_call("Shooter/warnings", ["Temperature high", "Voltage low"])
+        mock_log_table.put.assert_any_call(
+            "Shooter/warnings", ["Temperature high", "Voltage low"]
+        )
 
-    def test_logs_info_alerts(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_logs_info_alerts(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify info alerts are logged."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -327,9 +403,13 @@ class TestAlertLoggerAlertLogging:
         AlertLogger.register_group("Intake")
         AlertLogger.periodic(mock_log_table)
 
-        mock_log_table.put.assert_any_call("Intake/info", ["System started", "Configuration loaded"])
+        mock_log_table.put.assert_any_call(
+            "Intake/info", ["System started", "Configuration loaded"]
+        )
 
-    def test_logs_alerts_for_multiple_groups(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_logs_alerts_for_multiple_groups(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify alerts are logged for multiple groups."""
         mock_instance = MagicMock()
 
@@ -356,7 +436,9 @@ class TestAlertLoggerAlertLogging:
             else:
                 return info_topic
 
-        mock_instance.get_string_array_topic.side_effect = get_string_array_topic_side_effect
+        mock_instance.get_string_array_topic.side_effect = (
+            get_string_array_topic_side_effect
+        )
         mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
@@ -370,16 +452,21 @@ class TestAlertLoggerAlertLogging:
 # Periodic Method with No Groups Tests
 # ============================================================================
 
+
 class TestAlertLoggerPeriodicNoGroups:
     """Test AlertLogger periodic method with no registered groups."""
 
-    def test_handles_periodic_with_no_registered_groups(self, reset_alert_logger, mock_log_table):
+    def test_handles_periodic_with_no_registered_groups(
+        self, reset_alert_logger, mock_log_table
+    ):
         """Verify periodic handles the case of no registered groups."""
         AlertLogger.periodic(mock_log_table)
 
         mock_log_table.put.assert_not_called()
 
-    def test_handles_periodic_with_empty_groups_list(self, reset_alert_logger, mock_log_table):
+    def test_handles_periodic_with_empty_groups_list(
+        self, reset_alert_logger, mock_log_table
+    ):
         """Verify periodic handles empty groups list without error."""
         AlertLogger.groups = []
         AlertLogger.periodic(mock_log_table)
@@ -391,11 +478,13 @@ class TestAlertLoggerPeriodicNoGroups:
 # Periodic Method Update Frequency Tests
 # ============================================================================
 
+
 class TestAlertLoggerPeriodicFrequency:
     """Test AlertLogger periodic call frequency and alert retrieval."""
 
-    def test_retrieves_alerts_on_each_periodic_call(self, reset_alert_logger, mock_network_table_instance,
-                                                    mock_log_table):
+    def test_retrieves_alerts_on_each_periodic_call(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify alerts are retrieved on each periodic call."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -415,7 +504,9 @@ class TestAlertLoggerPeriodicFrequency:
 
         assert call_count_after_second > call_count_after_first
 
-    def test_updates_alerts_on_periodic_call(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_updates_alerts_on_periodic_call(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify alerts are updated on each periodic call."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -437,7 +528,11 @@ class TestAlertLoggerPeriodicFrequency:
         AlertLogger.periodic(mock_log_table)
         AlertLogger.periodic(mock_log_table)
 
-        calls = [call[0][1] for call in mock_log_table.put.call_args_list if "errors" in str(call[0][0])]
+        calls = [
+            call[0][1]
+            for call in mock_log_table.put.call_args_list
+            if "errors" in str(call[0][0])
+        ]
         assert ["Alert 1"] in calls
         assert ["Alert 1", "Alert 2"] in calls
 
@@ -446,11 +541,17 @@ class TestAlertLoggerPeriodicFrequency:
 # Initial Subscriber Configuration Tests
 # ============================================================================
 
+
 class TestAlertLoggerInitialSubscriberConfiguration:
     """Test AlertLogger subscriber initialization with empty default."""
 
-    def test_subscribes_with_empty_default(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
-                                           mock_string_array_subscriber):
+    def test_subscribes_with_empty_default(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify subscribers are created with empty default."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -470,10 +571,13 @@ class TestAlertLoggerInitialSubscriberConfiguration:
 # Alert Group Scope Tests
 # ============================================================================
 
+
 class TestAlertLoggerGroupScoping:
     """Test AlertLogger alert group isolation."""
 
-    def test_maintains_separate_alerts_per_group(self, reset_alert_logger, mock_network_table_instance, mock_log_table):
+    def test_maintains_separate_alerts_per_group(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         """Verify alerts are maintained separately for each group."""
         mock_instance = MagicMock()
 
@@ -495,15 +599,23 @@ class TestAlertLoggerGroupScoping:
                 topic.subscribe.return_value = shooter_subscriber
             return topic
 
-        mock_instance.get_string_array_topic.side_effect = get_string_array_topic_side_effect
+        mock_instance.get_string_array_topic.side_effect = (
+            get_string_array_topic_side_effect
+        )
         mock_network_table_instance.get_default.return_value = mock_instance
 
         AlertLogger.register_group("Drivetrain")
         AlertLogger.register_group("Shooter")
         AlertLogger.periodic(mock_log_table)
 
-        drivetrain_calls = [call for call in mock_log_table.put.call_args_list if "Drivetrain" in str(call)]
-        shooter_calls = [call for call in mock_log_table.put.call_args_list if "Shooter" in str(call)]
+        drivetrain_calls = [
+            call
+            for call in mock_log_table.put.call_args_list
+            if "Drivetrain" in str(call)
+        ]
+        shooter_calls = [
+            call for call in mock_log_table.put.call_args_list if "Shooter" in str(call)
+        ]
 
         assert len(drivetrain_calls) >= 3
         assert len(shooter_calls) >= 3
@@ -513,11 +625,17 @@ class TestAlertLoggerGroupScoping:
 # NetworkTables Instance Access Tests
 # ============================================================================
 
+
 class TestAlertLoggerNetworkTablesAccess:
     """Test AlertLogger NetworkTables instance access."""
 
-    def test_uses_default_network_table_instance(self, reset_alert_logger, mock_network_table_instance, mock_log_table,
-                                                 mock_string_array_subscriber):
+    def test_uses_default_network_table_instance(
+        self,
+        reset_alert_logger,
+        mock_network_table_instance,
+        mock_log_table,
+        mock_string_array_subscriber,
+    ):
         """Verify get_default is called to access NetworkTableInstance."""
         mock_instance = MagicMock()
         mock_topic = MagicMock()
@@ -531,18 +649,20 @@ class TestAlertLoggerNetworkTablesAccess:
         mock_network_table_instance.get_default.assert_called()
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 
 # ============================================================================
 # Local (in-process) Alert Tests
 # ============================================================================
 
+
 class TestAlertLoggerLocalAlerts:
     """Test set_alerts, which bypasses NetworkTables."""
 
-    def test_set_alerts_registers_group_and_logs_without_subscribers(self, reset_alert_logger,
-                                                                     mock_network_table_instance, mock_log_table):
+    def test_set_alerts_registers_group_and_logs_without_subscribers(
+        self, reset_alert_logger, mock_network_table_instance, mock_log_table
+    ):
         AlertLogger.set_alerts("Drivetrain", ["e1"], ["w1", "w2"], [])
 
         AlertLogger.periodic(mock_log_table)

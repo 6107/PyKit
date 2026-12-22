@@ -200,7 +200,9 @@ class LoggedMechanismObject2d(TelemetryLoggable):
             poses.append(new_pose)
 
             # Recurse down the length of that ligament
-            transform: Transform3d = Transform3d(obj.get_object2d_range(), 0, 0, Rotation3d())
+            transform: Transform3d = Transform3d(
+                obj.get_object2d_range(), 0, 0, Rotation3d()
+            )
             next_pose: Pose3d = new_pose.transform_by(transform)
 
             more_poses = obj.generate3d_mechanism(next_pose)

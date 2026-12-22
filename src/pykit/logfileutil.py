@@ -44,7 +44,9 @@ def find_replay_log_env_var() -> str | None:
 def find_replay_log_advantage_scope() -> str | None:
     """Return the path of the log open in AdvantageScope, or None if unavailable."""
     try:
-        with (Path(tempfile.gettempdir()) / ADVANTAGE_SCOPE_FILE_NAME).open(encoding="utf-8") as file:
+        with (Path(tempfile.gettempdir()) / ADVANTAGE_SCOPE_FILE_NAME).open(
+            encoding="utf-8"
+        ) as file:
             return file.readline().rstrip("\r\n") or None
     except OSError:
         return None
@@ -65,7 +67,9 @@ def find_replay_log() -> str:
     """Find a replay log: environment variable, then AdvantageScope, then a stdin prompt."""
     env_path = find_replay_log_env_var()
     if env_path:
-        print(f'[pykit] Replaying log from {ENVIRONMENT_VARIABLE} environment variable: "{env_path}"')
+        print(
+            f'[pykit] Replaying log from {ENVIRONMENT_VARIABLE} environment variable: "{env_path}"'
+        )
         return env_path
 
     scope_path = find_replay_log_advantage_scope()
@@ -73,7 +77,9 @@ def find_replay_log() -> str:
         print(f'[pykit] Replaying log from AdvantageScope: "{scope_path}"')
         return scope_path
 
-    print(f"[pykit] No log provided with the {ENVIRONMENT_VARIABLE} environment variable or through AdvantageScope.")
+    print(
+        f"[pykit] No log provided with the {ENVIRONMENT_VARIABLE} environment variable or through AdvantageScope."
+    )
     filename = find_replay_log_user().strip()
     if len(filename) >= 2 and filename[0] in "'\"" and filename[-1] == filename[0]:
         filename = filename[1:-1]

@@ -125,7 +125,9 @@ class NetworkTableButton(Trigger):
             ```
         """
         # Create the boolean wrapper that handles tunable syncing and logging
-        self._log_bool: LoggedNetworkBoolean = LoggedNetworkBoolean(key, default or False)
+        self._log_bool: LoggedNetworkBoolean = LoggedNetworkBoolean(
+            key, default or False
+        )
 
         # Initialize the parent Trigger class with a lambda that reads current state
         # This lambda is called by Commands-v2 to determine trigger state

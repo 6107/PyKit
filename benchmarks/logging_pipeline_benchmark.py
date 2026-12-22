@@ -169,7 +169,9 @@ def calibrate_work(target_ms: float) -> int:
     return iters
 
 
-def bench_paced(n: int, seconds: float, period_ms: float, work_ms: float, threaded: bool) -> dict[str, float]:
+def bench_paced(
+    n: int, seconds: float, period_ms: float, work_ms: float, threaded: bool
+) -> dict[str, float]:
     """Paced loop: user work + table build + receivers, sleeping to an absolute 20 ms deadline.
 
     Inline runs both receivers on the loop thread. Threaded hands each table to a receiver thread
@@ -264,10 +266,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cycles", type=int, default=200)
     ap.add_argument("--json")
-    ap.add_argument("--paced", action="store_true", help="run the paced-loop comparison instead of the micro tests")
+    ap.add_argument(
+        "--paced",
+        action="store_true",
+        help="run the paced-loop comparison instead of the micro tests",
+    )
     ap.add_argument("--period-ms", type=float, default=LOOP_BUDGET_MS)
-    ap.add_argument("--work-ms", type=float, default=6.0, help="simulated user-code time per cycle")
-    ap.add_argument("--seconds", type=float, default=10.0, help="duration of each paced run")
+    ap.add_argument(
+        "--work-ms", type=float, default=6.0, help="simulated user-code time per cycle"
+    )
+    ap.add_argument(
+        "--seconds", type=float, default=10.0, help="duration of each paced run"
+    )
     ap.add_argument("--paced-sizes", default="100,500,1000,2000")
     args = ap.parse_args()
 
