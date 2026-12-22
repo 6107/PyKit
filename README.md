@@ -2,6 +2,15 @@
 
 [![CI](https://github.com/6107/pykit/actions/workflows/ci.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/ci.yml)
 [![Code Quality](https://github.com/6107/pykit/actions/workflows/code-quality.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/code-quality.yml)
+[![Security](https://github.com/6107/pykit/actions/workflows/bandit.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/bandit.yml)
+[![Release](https://github.com/6107/pykit/actions/workflows/release.yml/badge.svg)](https://github.com/6107/pykit/actions/workflows/release.yml)
+![Coverage gate: >= 90%](https://img.shields.io/badge/coverage%20gate-%E2%89%A590%25-brightgreen)
+[![License](https://img.shields.io/github/license/6107/pykit)](LICENSE)
+![Python 3.14 | 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue)
+![WPILib 2027.1.0b1](https://img.shields.io/badge/WPILib-2027.1.0b1-green)
+![RobotPy 2027.1.0b1](https://img.shields.io/badge/RobotPy-2027.1.0b1-green)
+![Platforms: Linux | Windows](https://img.shields.io/badge/platform-linux%20%7C%20windows-lightgrey)
+![Status: beta](https://img.shields.io/badge/status-beta-orange)
 
 
 This current check-in has not been tested on a robot. It has been exercised by the unit test suite (against the

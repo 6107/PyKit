@@ -44,8 +44,8 @@ jobs:
 
       - name: Run unit tests with coverage
         # `python -m pytest` avoids the uv trampoline issue on Windows runners.
-        # Ratchet: raise --cov-fail-under as coverage improves (see docs/pykit-work-todo.md, Appendix A).
-        run: uv run python -m pytest --cov=pykit --cov-branch --cov-report=term --cov-report=html:htmlcov --cov-fail-under=65
+        # Coverage must stay >= 90% (current is about 98%); the CI badge turns red below it.
+        run: uv run python -m pytest --cov=pykit --cov-branch --cov-report=term --cov-report=html:htmlcov --cov-fail-under=90
 
       - name: Upload coverage report
         if: always()

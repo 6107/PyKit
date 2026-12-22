@@ -37,7 +37,6 @@ The main loop execution order for each cycle:
 
 import contextlib
 import logging
-import weakref
 
 from commands2 import CommandScheduler
 from cpy6107 import LoopTiming, OverrunInfo, TimedCommandRobot
@@ -56,24 +55,6 @@ DEFAULT_SCHEDULER_OFFSET: seconds = TimedCommandRobot.SCHEDULER_OFFSET
 DEFAULT_OVERRUN_MULTIPLIER: float = 2.0
 
 logger = logging.getLogger(__name__)
-
-
-def _weak_callback(method):
-    """Wrap a bound method so the native engine does not keep its robot alive.
-
-    ``TimedCommandRobot`` stores callbacks in C++, where Python's garbage collector cannot see them. A
-    strong bound method would form a robot -> engine -> robot cycle that is never freed (nanobind then
-    reports a leaked ``_Engine`` instance at exit).
-    """
-    ref = weakref.WeakMethod(method)
-
-    def call(*args, **kwargs):
-        target = ref()
-        if target is not None:
-            return target(*args, **kwargs)
-        return None
-
-    return call
 
 
 class LoggedRobot(TimedCommandRobot):
@@ -100,14 +81,14 @@ class LoggedRobot(TimedCommandRobot):
 
         # Traditional Commands V2 Scheduler
         self._scheduler = CommandScheduler.get_instance()
-        self.set_scheduler(_weak_callback(self._run_command_scheduler))
+        self.set_scheduler(self._run_command_scheduler)
 
         # During startup, use a large watchdog timeout
         self._watchdog_timeout = max(watchdog_timeout or period * DEFAULT_OVERRUN_MULTIPLIER, period)
         self.set_watchdog_timeout(5.0)
 
         # For overrun monitoring
-        self.set_overrun_callback(_weak_callback(self._overrun_callback))
+        self.set_overrun_callback(self._overrun_callback)
         self._overrun_count: int = 0
 
         self._period = period
