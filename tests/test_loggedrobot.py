@@ -62,25 +62,22 @@ def test_robot_init_default_is_noop(robot):
 def test_start_competition_success_path(robot, logger_mock, base_start):
     calls = []
     robot.robot_init = lambda: calls.append("init")
-    robot._is_simulation = True
-    robot.simulation_init = lambda: calls.append("sim")
     logger_mock.start_receiver.side_effect = lambda: calls.append("receiver")
     base_start.side_effect = lambda: calls.append("loop")
 
     with patch.object(mod.RobotController, "get_monotonic_time", return_value=1234):
         robot.start_competition()
 
-    assert calls == ["init", "sim", "receiver", "loop"]
+    assert calls == ["init", "receiver", "loop"]
     assert robot._init_end == 1234
     logger_mock.periodic_after_user.assert_called_once_with(1234, 0)
     logger_mock.end.assert_not_called()
 
 
-def test_start_competition_skips_simulation_init_on_real_robot(robot, logger_mock, base_start):
-    robot._is_simulation = False
-    robot.simulation_init = MagicMock()
+def test_start_competition_leaves_simulation_start_to_base_class(robot, logger_mock, base_start):
+    robot.simulation_start = MagicMock()
     robot.start_competition()
-    robot.simulation_init.assert_not_called()
+    robot.simulation_start.assert_not_called()
     base_start.assert_called_once()
 
 

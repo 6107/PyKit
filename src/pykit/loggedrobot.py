@@ -127,10 +127,6 @@ class LoggedRobot(TimedCommandRobot):
             # Execute one-time initialization
             self.robot_init()
 
-            # Initialize simulation physics if running in simulation
-            if self._is_simulation:
-                self.simulation_init()
-
             self._init_end = RobotController.get_monotonic_time()
             Logger.periodic_after_user(self._init_end, 0)
             print("Robot startup complete!")
@@ -140,7 +136,7 @@ class LoggedRobot(TimedCommandRobot):
             try:
                 self.set_watchdog_timeout(self._watchdog_timeout)
 
-                super().start_competition()  # runs until end_competition()
+                super().start_competition()  # also invokes simulation_start(); runs until end_competition()
 
             except Exception as exc:
                 exception = exc

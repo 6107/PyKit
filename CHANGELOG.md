@@ -22,6 +22,18 @@ First beta release. Built against, and requires, WPILib `2027.1-1.0-beta` / Robo
 - `scripts/bump-version.ps1` accepts the three-component `YYYY.MINOR.PATCH[bN][.postN]` version.
 - Removed the C++ build tools (`cmake`, `nanobind`, `scikit-build-core`) from the dev group; `cpy6107` is installed as a wheel.
 - CI workflows no longer reference the retired `2027-support` branch.
+- `LoggedRobot` no longer calls `simulation_init()`; `simulation_start()` is run by the base class.
+- `LoggedDriverStation` reads match/robot state from `wpilib.MatchState` and `wpilib.RobotState`.
+- `LoggedDashboardChooser` reads the selection with `Selectable.get_selected_name()`.
+
+### Removed
+
+- `LoggedSystemStats` keys `Comments`, `RSLState` and `3v3CurrentVolts` (no longer in `RobotController`).
+
+### Added
+
+- `LoggedSystemStats` keys `CPU/Utilization`, `RAMAvailable`, `StorageAvailable` and `BrownoutCount`.
+- Real-API (non-mocked) tests for the driver station, system stats and struct logging.
 
 ## v2027.0.0a8 - 12/20/2026
 
