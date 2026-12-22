@@ -32,3 +32,11 @@ pykit.wpilog.wpilogwriter module
    :members:
    :show-inheritance:
    :undoc-members:
+
+pykit.wpilog.usbdriveutil module
+--------------------------------
+
+.. automodule:: pykit.wpilog.usbdriveutil
+   :members:
+   :show-inheritance:
+   :undoc-members:
