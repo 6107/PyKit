@@ -1,5 +1,5 @@
 # Bump the project version with Commitizen (commit + tag v<version>, CHANGELOG updated).
-# Version scheme: YYYY.MINOR.PATCH with optional PEP 440 suffix (e.g. 2027.0.0.0a9).
+# Version scheme: <robotpy version>.postN, i.e. YYYY.MINOR.PATCH with optional PEP 440 suffix (e.g. 2027.1.0b1.post1).
 # Run from an up-to-date, clean 'main' (releases are published only from main).
 # Exit codes: 0 = success, 1 = bump failed, 2 = blocked - needs a decision.
 [CmdletBinding()]
@@ -21,7 +21,7 @@ try {
         Write-Host "ACTION REQUIRED: working tree is not clean; Commitizen commits the bump." -ForegroundColor Yellow
         exit 2
     }
-    if ($Version -notmatch '^\d{4}\.\d+\.\d+\.\d+((a|b|rc)\d+)?(\.post\d+)?$') {
+    if ($Version -notmatch '^\d{4}\.\d+\.\d+((a|b|rc)\d+)?(\.post\d+)?$') {
         Write-Host "ACTION REQUIRED: '$Version' is not YYYY.MINOR.PATCH[aN|bN|rcN][.postN]." -ForegroundColor Yellow
         exit 2
     }
